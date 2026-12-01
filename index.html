@@ -6,61 +6,255 @@
 <meta name="theme-color" content="#1e6f5c">
 <title>سجل زيارات الموجّهين</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap');
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
-  body { background: #f0f4f3; color: #222; padding: 15px; padding-bottom: 30px; }
-  h1, .card h3, .visit h3, .tabs button { font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; }
-  h1 { text-align: center; color: #1e6f5c; margin-bottom: 6px; font-size: 24px; font-weight: 800; }
-  .subtitle { text-align: center; color: #666; font-size: 13px; margin-bottom: 15px; line-height: 1.6; }
-  .card { background: #fff; border-radius: 12px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
-  .card h3 { color: #1e6f5c; margin-bottom: 10px; font-size: 17px; font-weight: 700; }
-  label { display: block; margin: 10px 0 5px; font-weight: 600; color: #333; font-size: 14px; }
-  input, textarea, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; background: #fff; }
-  input:disabled, select:disabled { background: #eee; color: #666; }
-  button { background: #1e6f5c; color: #fff; border: none; padding: 12px 18px; border-radius: 8px; font-size: 15px; cursor: pointer; margin-top: 10px; width: 100%; font-weight: 600; transition: .2s; }
-  button:hover { background: #145043; }
-  button:disabled { opacity: .6; cursor: not-allowed; }
-  button.secondary { background: #6c757d; }
-  button.danger { background: #c0392b; }
-  button.admin { background: #2980b9; }
-  button.small { margin-top: 0; padding: 7px 10px; font-size: 12px; width: auto; }
+  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+
+  :root {
+    --brand: #0f766e;
+    --brand-2: #14b8a6;
+    --brand-soft: #e6f4f1;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e3ebe9;
+    --bg: #f4f7f6;
+    --danger: #dc2626;
+    --radius: 16px;
+    --shadow: 0 6px 24px rgba(15, 23, 42, .06);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background:
+      radial-gradient(900px 420px at 100% -8%, #e4f5f1 0%, transparent 62%),
+      radial-gradient(700px 380px at -10% 110%, #eef3ff 0%, transparent 60%),
+      var(--bg);
+    color: var(--ink);
+    padding: 14px 14px 30px;
+    min-height: 100vh;
+  }
+  #loginView, #appView { max-width: 720px; margin: 0 auto; }
+
+  h1 { text-align: center; color: var(--brand); font-size: 22px; font-weight: 800; letter-spacing: -.2px; }
+  #loginView h1 { margin-bottom: 14px; }
+  .subtitle { text-align: center; color: var(--muted); font-size: 12px; margin-top: 10px; line-height: 1.7; }
+
+  .card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .card h3 {
+    color: var(--brand);
+    margin-bottom: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  label { display: block; margin: 12px 0 6px; font-weight: 600; color: #334155; font-size: 13px; }
+  .card > label:first-of-type { margin-top: 0; }
+
+  input, textarea, select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    font-size: 15px;
+    background: #fbfdfc;
+    color: var(--ink);
+    transition: border-color .15s, box-shadow .15s, background .15s;
+  }
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--brand-2);
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(20, 184, 166, .12);
+  }
+  input:disabled, select:disabled { background: #f1f5f4; color: #94a3b8; }
+  input::placeholder, textarea::placeholder { color: #a3afac; }
+
+  /* الإدارة قبل الاختيار تبان باهتة */
+  select:has(option[value=""]:checked) { color: #a3afac; }
+  option[value=""] { color: #a3afac; }
+
+  button {
+    background: linear-gradient(135deg, var(--brand), var(--brand-2));
+    color: #fff;
+    border: none;
+    padding: 13px 18px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 10px;
+    width: 100%;
+    transition: filter .15s, transform .08s;
+    box-shadow: 0 6px 16px rgba(15, 118, 110, .18);
+  }
+  button:hover { filter: brightness(1.06); }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+  button.secondary { background: #fff; color: var(--brand); border: 1.5px solid #d6e6e2; box-shadow: none; }
+  button.secondary:hover { background: #f2f9f7; }
+  button.danger { background: #fff; color: var(--danger); border: 1.5px solid #f3c9c9; box-shadow: none; }
+  button.danger:hover { background: #fdf2f2; }
+  button.admin { background: #fff; color: #2563eb; border: 1.5px solid #d5e3ff; box-shadow: none; }
+  button.small { margin-top: 0; padding: 7px 11px; font-size: 12px; width: auto; border-radius: 9px; }
+
+  /* كلمة السر + أيقونة العين */
+  .pw { position: relative; }
+  .pw input { padding-left: 46px; }
+  .pw .eye {
+    position: absolute;
+    left: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 34px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    color: #8a9a97;
+    box-shadow: none;
+    border-radius: 9px;
+    font-size: 16px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .pw .eye:hover { background: var(--brand-soft); color: var(--brand); }
+
   .row { display: flex; gap: 10px; }
-  .row > * { flex: 1; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px,1fr)); gap: 10px; }
-  .stat { background: linear-gradient(135deg,#1e6f5c,#2a9d8f); color: #fff; border-radius: 10px; padding: 12px; text-align: center; }
-  .stat .num { font-size: 24px; font-weight: 700; }
-  .stat .lbl { font-size: 11px; opacity: .9; margin-top: 3px; }
+  .row > * { flex: 1; min-width: 0; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
+  .stat {
+    background: var(--brand-soft);
+    color: var(--brand);
+    border: 1px solid #d8ece7;
+    border-radius: 12px;
+    padding: 10px;
+    text-align: center;
+  }
+  .stat .num { font-size: 21px; font-weight: 800; line-height: 1.2; }
+  .stat .lbl { font-size: 11px; opacity: .85; margin-top: 2px; font-weight: 600; }
+
   .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  @media (max-width:500px) { .filters { grid-template-columns: 1fr; } }
-  .visit { border-right: 4px solid #1e6f5c; background: #f8fbfa; padding: 12px; border-radius: 8px; margin-bottom: 10px; }
-  .visit h3 { font-size: 16px; color: #1e6f5c; margin-bottom: 6px; }
-  .visit p { font-size: 13px; margin: 3px 0; color: #444; }
+
+  .visit {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-right: 3px solid var(--brand-2);
+    padding: 12px;
+    border-radius: 12px;
+    margin-bottom: 10px;
+  }
+  .visit h3 { font-size: 14px; color: var(--ink); margin-bottom: 6px; font-weight: 700; }
+  .visit p { font-size: 12.5px; margin: 3px 0; color: #475569; }
   .files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .files a { font-size: 12px; background: #e3efec; padding: 4px 8px; border-radius: 6px; color: #1e6f5c; text-decoration: none; }
-  .empty { text-align: center; color: #999; padding: 20px; }
-  .badge { display: inline-block; background: #1e6f5c; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 11px; }
-  .badge.gray { background: #6c757d; }
-  .badge.red { background: #c0392b; }
-  .badge.blue { background: #2980b9; }
+  .files a { font-size: 12px; background: var(--brand-soft); padding: 5px 9px; border-radius: 8px; color: var(--brand); text-decoration: none; }
+  .empty { text-align: center; color: #94a3b8; padding: 22px; font-size: 13px; }
+
+  .badge { display: inline-block; background: var(--brand); color: #fff; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; }
+  .badge.gray { background: #94a3b8; }
+  .badge.red { background: var(--danger); }
+  .badge.blue { background: #2563eb; }
+
   .actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
   .hidden { display: none !important; }
-  .day-display { display: none; margin-top: 8px; padding: 10px; background: #e3efec; border-radius: 8px; text-align: center; font-weight: 600; color: #1e6f5c; font-size: 14px; }
+
+  .day-display { display: none; margin-top: 8px; padding: 10px; background: var(--brand-soft); border-radius: 10px; text-align: center; font-weight: 600; color: var(--brand); font-size: 13px; }
   .day-display.show { display: block; }
-  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
-  .topbar button { width: auto; margin: 0; padding: 8px 14px; font-size: 13px; }
-  .userchip { font-size: 12px; background: #fff; padding: 6px 10px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.1); line-height: 1.5; }
-  .status { font-size: 12px; text-align: center; padding: 6px; border-radius: 6px; margin-top: 8px; }
-  .status.ok { background: #d4edda; color: #155724; }
-  .status.err { background: #f8d7da; color: #721c24; }
-  .status.info { background: #d1ecf1; color: #0c5460; }
-  .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-  .tabs button { width: auto; margin: 0; background: #fff; color: #1e6f5c; border: 1px solid #cfe0db; padding: 8px 14px; font-size: 13px; }
-  .tabs button.active { background: #1e6f5c; color: #fff; border-color: #1e6f5c; }
-  .table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .table th, .table td { padding: 8px 6px; border-bottom: 1px solid #e6e6e6; text-align: right; vertical-align: middle; }
-  .table th { background: #f3f8f6; color: #1e6f5c; font-size: 12px; }
+
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: rgba(255, 255, 255, .86);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(8px);
+  }
+  .topbar h1 { font-size: 18px; }
+  .topbar > div { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .topbar button { width: auto; margin: 0; padding: 8px 12px; font-size: 12px; border-radius: 10px; }
+
+  .userchip {
+    font-size: 11.5px;
+    background: #f7faf9;
+    border: 1px solid var(--line);
+    padding: 6px 10px;
+    border-radius: 10px;
+    line-height: 1.5;
+  }
+
+  .status { font-size: 12px; text-align: center; padding: 8px 10px; border-radius: 10px; margin-top: 8px; line-height: 1.6; }
+  .status.ok { background: #e8f7ee; color: #166534; }
+  .status.err { background: #fdecec; color: #b91c1c; }
+  .status.info { background: #e8f2fd; color: #1d4ed8; }
+
+  .tabs {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 12px;
+    padding: 5px;
+    background: rgba(255, 255, 255, .8);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    overflow-x: auto;
+    position: sticky;
+    top: 6px;
+    z-index: 5;
+    backdrop-filter: blur(8px);
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button {
+    flex: 1 0 auto;
+    width: auto;
+    margin: 0;
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    padding: 9px 14px;
+    font-size: 12.5px;
+    border-radius: 10px;
+    box-shadow: none;
+    white-space: nowrap;
+  }
+  .tabs button:hover { filter: none; background: #f1f7f5; }
+  .tabs button.active { background: #fff; color: var(--brand); box-shadow: 0 2px 8px rgba(15, 23, 42, .09); }
+
+  .table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .table th, .table td { padding: 9px 7px; border-bottom: 1px solid #eef3f1; text-align: right; vertical-align: middle; }
+  .table th { background: #f6faf9; color: var(--brand); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
   .table tr:hover td { background: #fafcfb; }
-  .scroll { overflow-x: auto; }
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; }
+
+  @media (max-width: 500px) {
+    body { padding: 10px 10px 24px; }
+    h1 { font-size: 20px; }
+    .card { padding: 14px; border-radius: 14px; }
+    .topbar { padding: 9px 10px; }
+    .topbar h1 { font-size: 16px; }
+    .filters { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(3, 1fr); }
+    .stat { padding: 8px 6px; }
+    .stat .num { font-size: 18px; }
+    button { padding: 12px 16px; }
+  }
 </style>
 </head>
 <body>
@@ -68,7 +262,6 @@
 <!-- ==================== شاشة الدخول ==================== -->
 <div id="loginView">
   <h1>📋 سجل زيارات الموجّهين</h1>
-  <p class="subtitle">ادخل بالإدارة + رقمك القومي + كلمة السر</p>
 
   <div class="card">
     <h3>🔐 تسجيل الدخول</h3>
@@ -82,7 +275,10 @@
     <input type="text" id="loginId" inputmode="numeric" maxlength="14" placeholder="14 رقماً" autocomplete="off">
 
     <label>كلمة السر</label>
-    <input type="password" id="loginPass" placeholder="كلمة السر" autocomplete="current-password">
+    <div class="pw">
+      <input type="password" id="loginPass" placeholder="كلمة السر" autocomplete="current-password">
+      <button type="button" class="eye" onclick="togglePw('loginPass', this)" aria-label="إظهار كلمة السر">👁️</button>
+    </div>
 
     <button id="loginBtn" onclick="doLogin()">دخول</button>
     <div id="loginStatus"></div>
@@ -110,11 +306,20 @@
   <div class="card hidden" id="passCard">
     <h3>🔑 تغيير كلمة السر</h3>
     <label>كلمة السر الحالية</label>
-    <input type="password" id="oldPass" autocomplete="current-password">
+    <div class="pw">
+      <input type="password" id="oldPass" autocomplete="current-password">
+      <button type="button" class="eye" onclick="togglePw('oldPass', this)" aria-label="إظهار كلمة السر">👁️</button>
+    </div>
     <label>كلمة السر الجديدة</label>
-    <input type="password" id="newPass" autocomplete="new-password" placeholder="6 أحرف على الأقل">
+    <div class="pw">
+      <input type="password" id="newPass" autocomplete="new-password" placeholder="6 أحرف على الأقل">
+      <button type="button" class="eye" onclick="togglePw('newPass', this)" aria-label="إظهار كلمة السر">👁️</button>
+    </div>
     <label>تأكيد كلمة السر الجديدة</label>
-    <input type="password" id="newPass2" autocomplete="new-password">
+    <div class="pw">
+      <input type="password" id="newPass2" autocomplete="new-password">
+      <button type="button" class="eye" onclick="togglePw('newPass2', this)" aria-label="إظهار كلمة السر">👁️</button>
+    </div>
     <button onclick="changeMyPassword()">💾 حفظ كلمة السر</button>
     <button class="secondary" onclick="togglePassCard()">إغلاق</button>
     <div id="passStatus"></div>
@@ -228,7 +433,10 @@
       </div>
 
       <label>كلمة السر</label>
-      <input type="password" id="gPass" autocomplete="new-password" placeholder="6 أحرف على الأقل">
+      <div class="pw">
+        <input type="password" id="gPass" autocomplete="new-password" placeholder="6 أحرف على الأقل">
+        <button type="button" class="eye" onclick="togglePw('gPass', this)" aria-label="إظهار كلمة السر">👁️</button>
+      </div>
       <div id="gPassHint" style="font-size:12px;color:#777;margin-top:4px;">
         للمستخدم الجديد: تقدر تسيبها فاضية، والموجّه هيختار كلمة السر بنفسه أول دخول (وهتظهر هنا وفي الشيت بعد كده)، أو اكتب له كلمة سر مؤقتة.
         عند التعديل: اتركها فاضية لعدم التغيير، أو اكتب كلمة جديدة لإعادة تعيينها.
@@ -348,6 +556,26 @@ function setStatus(el, cls, text) {
   box.textContent = text || '';
 }
 
+/* إظهار / إخفاء كلمة السر */
+function togglePw(id, btn) {
+  const el = $(id);
+  if (!el) return;
+  const showing = el.type === 'text';
+  el.type = showing ? 'password' : 'text';
+  if (btn) {
+    btn.textContent = showing ? '👁️' : '🙈';
+    btn.setAttribute('aria-label', showing ? 'إظهار كلمة السر' : 'إخفاء كلمة السر');
+  }
+}
+
+function resetPwFields() {
+  document.querySelectorAll('.pw input').forEach(el => { el.type = 'password'; });
+  document.querySelectorAll('.pw .eye').forEach(btn => {
+    btn.textContent = '👁️';
+    btn.setAttribute('aria-label', 'إظهار كلمة السر');
+  });
+}
+
 /* =====================================================================
    الدخول
    ===================================================================== */
@@ -379,6 +607,7 @@ async function doLogin() {
     localStorage.setItem(LS_SESSION, JSON.stringify(session));
     $('loginId').value = '';
     $('loginPass').value = '';
+    resetPwFields();
     setStatus('loginStatus', '', '');
     openApp();
   } catch (err) {
@@ -397,7 +626,10 @@ function logout() {
   $('loginEdu').value = '';
   $('passCard').classList.add('hidden');
   $('oldPass').value = ''; $('newPass').value = ''; $('newPass2').value = '';
+  $('loginPass').value = '';
+  resetPwFields();
   setStatus('passStatus', '', '');
+  setStatus('loginStatus', '', '');
 }
 
 /* =====================================================================
@@ -408,8 +640,11 @@ function togglePassCard() {
   card.classList.toggle('hidden');
   if (!card.classList.contains('hidden')) {
     $('oldPass').value = ''; $('newPass').value = ''; $('newPass2').value = '';
+    resetPwFields();
     setStatus('passStatus', '', '');
     $('oldPass').focus();
+  } else {
+    resetPwFields();
   }
 }
 
@@ -792,6 +1027,7 @@ function resetGuideForm() {
   $('gRole').value = ROLE_GUIDE;
   $('gPass').value = '';
   $('gPass').placeholder = '6 أحرف على الأقل';
+  resetPwFields();
   $('guideFormTitle').textContent = '👤 إضافة موجّه / مشرف';
   $('gSaveBtn').textContent = '💾 حفظ';
   $('gCancelBtn').classList.add('hidden');
