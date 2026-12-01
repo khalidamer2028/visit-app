@@ -75,7 +75,7 @@
 
     <label>الإدارة التعليمية</label>
     <select id="loginEdu">
-      <option value="">— اختر الإدارة —</option>
+      <option value=""> اختر الإدارة </option>
     </select>
 
     <label>الرقم القومي</label>
@@ -354,7 +354,7 @@ function setStatus(el, cls, text) {
 function initLogin() {
   const sel = $('loginEdu');
   const gSel = $('gEdu');
-  sel.innerHTML = '<option value="">— اختر الإدارة —</option>' +
+  sel.innerHTML = '<option value=""> اختر الإدارة </option>' +
     EDUS.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('');
   gSel.innerHTML = EDUS.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('');
 }
