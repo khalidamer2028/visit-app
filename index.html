@@ -6,12 +6,14 @@
 <meta name="theme-color" content="#1e6f5c">
 <title>سجل زيارات الموجّهين</title>
 <style>
+  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap');
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
   body { background: #f0f4f3; color: #222; padding: 15px; padding-bottom: 30px; }
-  h1 { text-align: center; color: #1e6f5c; margin-bottom: 6px; font-size: 22px; }
+  h1, .card h3, .visit h3, .tabs button { font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; }
+  h1 { text-align: center; color: #1e6f5c; margin-bottom: 6px; font-size: 24px; font-weight: 800; }
   .subtitle { text-align: center; color: #666; font-size: 13px; margin-bottom: 15px; line-height: 1.6; }
   .card { background: #fff; border-radius: 12px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
-  .card h3 { color: #1e6f5c; margin-bottom: 10px; font-size: 16px; }
+  .card h3 { color: #1e6f5c; margin-bottom: 10px; font-size: 17px; font-weight: 700; }
   label { display: block; margin: 10px 0 5px; font-weight: 600; color: #333; font-size: 14px; }
   input, textarea, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; background: #fff; }
   input:disabled, select:disabled { background: #eee; color: #666; }
@@ -123,7 +125,7 @@
   <!-- ========== زيارة جديدة (موجه) ========== -->
   <div id="tabAdd" class="tabpane hidden">
     <div class="card">
-      <h3>➕ زيارة جديدة</h3>
+      <h3>📝 زيارة جديدة</h3>
 
       <label>اسم المدرسة</label>
       <input type="text" id="org" placeholder="مثال: مدرسة الرافعي الثانوية">
@@ -448,9 +450,9 @@ function openApp() {
     tabs.push(['visits', '🗂️ الزيارات'], ['guides', '👥 الموجّهون']);
   } else if (u.role === ROLE_SUPER) {
     /* المشرف موجّه كمان: يسجّل زياراته + يشوف زيارات إدارته */
-    tabs.push(['add', '➕ زيارة جديدة'], ['mine', '📄 زياراتي'], ['visits', '🗂️ زيارات الإدارة']);
+    tabs.push(['add', '📝 زيارة جديدة'], ['mine', '📄 زياراتي'], ['visits', '🗂️ زيارات الإدارة']);
   } else {
-    tabs.push(['add', '➕ زيارة جديدة'], ['mine', '📄 زياراتي']);
+    tabs.push(['add', '📝 زيارة جديدة'], ['mine', '📄 زياراتي']);
   }
 
   $('tabs').innerHTML = tabs.map(([key, label]) =>
