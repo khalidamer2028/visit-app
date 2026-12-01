@@ -674,6 +674,16 @@ function norm(s) {
   return String(s == null ? '' : s).replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, '').trim();
 }
 
+/* اسم موحّد للمرفق للعرض: «التقرير» أو «المرفق» بدل الاسم الأصلي */
+function displayFileName(name) {
+  const n = String(name || '').trim();
+  if (!n) return 'المرفق';
+  /* لو الاسم من السيرفر جاهز (التقرير / المرفق) سيبه زي ما هو */
+  if (n === 'التقرير' || n === 'المرفق' || /^(التقرير|المرفق) \d+$/.test(n)) return n;
+  /* وإلا استنتج من الامتداد */
+  return /\.pdf$/i.test(n) ? 'التقرير' : 'المرفق';
+}
+
 async function apiGet(params) {
   const q = new URLSearchParams();
   Object.keys(params || {}).forEach(k => q.set(k, params[k]));
@@ -1045,7 +1055,7 @@ function renderMine() {
       ${v.purpose ? `<p><b>الغرض:</b> ${esc(v.purpose)}</p>` : ''}
       <div class="files">
         ${(v.attachments || []).map(a =>
-          `<a href="${esc(a.data)}" target="_blank" rel="noopener">📎 ${esc(a.name)}</a>`).join('')}
+          `<a href="${esc(a.data)}" target="_blank" rel="noopener">📎 ${esc(displayFileName(a.name))}</a>`).join('')}
       </div>
       <div class="actions">
         <button class="secondary small" data-id="${esc(v.id)}" onclick="openEditVisit(this.dataset.id)">✏️ تعديل الزيارة</button>
@@ -1070,7 +1080,7 @@ function openEditVisit(id) {
 
   $('editCurrentFiles').innerHTML = (v.attachments || []).length
     ? (v.attachments || []).map(a =>
-        `<a href="${esc(a.data)}" target="_blank" rel="noopener">📎 ${esc(a.name)}</a>`).join('')
+        `<a href="${esc(a.data)}" target="_blank" rel="noopener">📎 ${esc(displayFileName(a.name))}</a>`).join('')
     : '<span class="hint">لا يوجد مرفق حالي</span>';
 
   setStatus('editStatus', '', '');
@@ -1232,7 +1242,7 @@ function renderAdminList() {
       <p><b>نوع الزيارة:</b> ${esc(v.purpose)}</p>
       <div class="files">
         ${(v.attachments || []).map(a =>
-          `<a href="${esc(a.data)}" target="_blank" rel="noopener">📎 ${esc(a.name)}</a>`).join('')}
+          `<a href="${esc(a.data)}" target="_blank" rel="noopener">📎 ${esc(displayFileName(a.name))}</a>`).join('')}
       </div>
       ${isManager ? `<div class="actions">
         <button class="danger small" onclick="deleteVisit('${esc(v.id)}')">🗑️ حذف نهائي</button>
