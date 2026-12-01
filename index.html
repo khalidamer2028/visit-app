@@ -204,6 +204,64 @@
   .actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
   .hidden { display: none !important; }
 
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+  .btn-row button {
+    flex: 1;
+    width: auto;
+    margin-top: 0;
+    padding: 10px 14px;
+    font-size: 13px;
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+  }
+  .btn-row button.soft-primary { box-shadow: none; }
+  button.soft-primary {
+    background: var(--brand-soft);
+    color: var(--brand);
+    border: 1.5px solid #cfe8e2;
+    box-shadow: none;
+  }
+  button.soft-primary:hover { background: #d9efea; border-color: #b8dfd6; }
+
+  /* نافذة تعديل الزيارة */
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(15, 23, 42, .45);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-card {
+    background: #fff;
+    border-radius: 18px;
+    padding: 18px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(15, 23, 42, .25);
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .modal-head h3 { margin: 0; color: var(--brand); font-size: 16px; }
+  .modal-close {
+    width: 34px;
+    height: 34px;
+    margin: 0;
+    padding: 0;
+    border-radius: 9px;
+    background: #f4f8f7;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    box-shadow: none;
+    font-size: 16px;
+  }
+  .modal-close:hover { background: #e9f3f1; color: var(--brand); }
+  .hint { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.6; }
+
   .day-display { display: none; margin-top: 8px; padding: 10px; background: var(--brand-soft); border-radius: 10px; text-align: center; font-weight: 600; color: var(--brand); font-size: 13px; }
   .day-display.show { display: block; }
 
@@ -224,11 +282,11 @@
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
   }
-  .topbar h1 { font-size: 18px; margin: 0; text-align: right; display: flex; align-items: center; gap: 6px; }
-  .topbar-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-  .topbar button { width: auto; margin: 0; padding: 8px 12px; font-size: 12px; border-radius: 10px; }
+  .topbar h1 { font-size: 18px; margin: 0; text-align: right; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .topbar-actions { display: flex; gap: 6px; flex-wrap: nowrap; flex: 0 0 auto; }
+  .topbar button { width: auto; margin: 0; padding: 7px 11px; font-size: 11.5px; border-radius: 10px; white-space: nowrap; }
 
   .userchip {
     display: flex;
@@ -257,7 +315,6 @@
   .userchip .uinfo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .userchip .uline1 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--ink); }
   .userchip .uline2 { font-size: 11.5px; color: var(--muted); }
-  .userchip .uline2 .dot { opacity: .55; margin: 0 4px; }
 
   .status { font-size: 12px; text-align: center; padding: 8px 10px; border-radius: 10px; margin-top: 8px; line-height: 1.6; }
   .status.ok { background: #e8f7ee; color: #166534; }
@@ -308,9 +365,10 @@
     h1 { font-size: 20px; }
     .card { padding: 14px; border-radius: 14px; }
     .topbar { padding: 10px; }
-    .topbar h1 { font-size: 16px; }
-    .topbar-actions { width: 100%; }
-    .topbar-actions button { flex: 1 1 auto; }
+    .topbar-head { gap: 6px; flex-wrap: nowrap; }
+    .topbar h1 { font-size: 15px; }
+    .topbar-actions { width: auto; flex-wrap: nowrap; }
+    .topbar-actions button { flex: 0 0 auto; padding: 7px 9px; font-size: 11px; }
     .filters { grid-template-columns: 1fr; }
     .stats { grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .stat { padding: 10px; }
@@ -318,6 +376,9 @@
     .stat .ico svg { width: 17px; height: 17px; }
     .stat .num { font-size: 19px; }
     .stat:last-child { grid-column: 1 / -1; }
+    .modal-card { padding: 14px; border-radius: 14px; }
+    .btn-row { gap: 6px; }
+    .btn-row button { padding: 9px 12px; font-size: 12px; }
     button { padding: 12px 16px; }
   }
 </style>
@@ -474,8 +535,10 @@
           <select id="filterEdu" onchange="renderAdminList()"><option value="">الكل</option></select>
         </div>
       </div>
-      <button class="secondary" onclick="resetAdminFilters()">🔄 إعادة ضبط</button>
-      <button class="secondary" onclick="loadAdminVisits()">🔄 تحديث الزيارات</button>
+      <div class="btn-row">
+        <button class="secondary" onclick="resetAdminFilters()">↺ إعادة الضبط</button>
+        <button class="soft-primary" onclick="loadAdminVisits()">🔄 تحديث الزيارات</button>
+      </div>
       <div id="fetchStatus"></div>
     </div>
 
@@ -545,11 +608,44 @@
   </div>
 </div>
 
+<!-- ==================== نافذة تعديل الزيارة ==================== -->
+<div class="modal hidden" id="editVisitModal" role="dialog" aria-modal="true" aria-labelledby="editVisitTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="editVisitTitle">✏️ تعديل الزيارة</h3>
+      <button type="button" class="modal-close" onclick="closeEditVisit()" aria-label="إغلاق">✕</button>
+    </div>
+
+    <input type="hidden" id="editVisitId">
+
+    <label>اسم المدرسة</label>
+    <input type="text" id="editOrg" placeholder="اسم المدرسة">
+
+    <label>نوع الزيارة / الغرض</label>
+    <input type="text" id="editPurpose" placeholder="مثال: متابعة">
+
+    <label>التاريخ</label>
+    <input type="date" id="editDate" onchange="updateEditDay()">
+    <div class="day-display" id="editDayDisplay"></div>
+
+    <label>المرفقات الحالية</label>
+    <div class="files" id="editCurrentFiles"></div>
+
+    <label>استبدال المرفق (اختياري)</label>
+    <input type="file" id="editFiles" accept="image/*,application/pdf" multiple>
+    <p class="hint">لو اخترت ملفاً جديداً، هيستبدل كل المرفقات الحالية. لو مش هتغيّر المرفق، سيبه فاضي.</p>
+
+    <button id="saveEditBtn" onclick="saveVisitEdit()">💾 حفظ التعديلات</button>
+    <button class="secondary" onclick="closeEditVisit()">إلغاء</button>
+    <div id="editStatus"></div>
+  </div>
+</div>
+
 <script>
 /* =====================================================================
    إعدادات
    ===================================================================== */
-const API = 'https://script.google.com/macros/s/AKfycbzw2U2BtyzVXf1hrHZ1nUYDM68LFy19lZQskVQoNcdkIi27pfmm0EaCKRu4pjxedN5usw/exec';
+const API = 'https://script.google.com/macros/s/AKfycbx7dZvTc15L_WUIeGAYUk9fJYJmDGIpExD0bf_THKgOVC_FVpDNW65xSDTwHww4jr_LvQ/exec';
 const LS_SESSION = 'visits_session_v2';
 
 const EDUS = ['المديرية','شرق طنطا','غرب طنطا','شرق المحلة','غرب المحلة','زفتى',
@@ -561,6 +657,7 @@ let myVisits = [];
 let adminVisits = [];
 let guidesList = [];
 let activeTab = '';
+let editingVisit = null;
 
 /* =====================================================================
    أدوات
@@ -707,6 +804,7 @@ function logout() {
   $('loginView').classList.remove('hidden');
   $('loginEdu').value = '';
   $('passCard').classList.add('hidden');
+  closeEditVisit();
   $('oldPass').value = ''; $('newPass').value = ''; $('newPass2').value = '';
   $('loginPass').value = '';
   resetPwFields();
@@ -765,7 +863,7 @@ function openApp() {
     `<span class="avatar" aria-hidden="true">${esc(initial)}</span>
      <span class="uinfo">
        <span class="uline1"><b>${esc(u.name || '')}</b><span class="badge ${roleCls}">${esc(u.role || '')}</span></span>
-       <span class="uline2">${u.job ? esc(u.job) + '<span class="dot">•</span>' : ''}${esc(u.edu || '')}</span>
+       <span class="uline2">${esc(u.edu || '')}</span>
      </span>`;
 
   const tabs = [];
@@ -949,7 +1047,124 @@ function renderMine() {
         ${(v.attachments || []).map(a =>
           `<a href="${esc(a.data)}" target="_blank" rel="noopener">📎 ${esc(a.name)}</a>`).join('')}
       </div>
+      <div class="actions">
+        <button class="secondary small" data-id="${esc(v.id)}" onclick="openEditVisit(this.dataset.id)">✏️ تعديل الزيارة</button>
+      </div>
     </div>`).join('');
+}
+
+/* =====================================================================
+   تعديل زيارة — الموجّه/المشرف يعدّل زياراته فقط
+   ===================================================================== */
+function openEditVisit(id) {
+  const v = myVisits.find(x => String(x.id) === String(id));
+  if (!v) return;
+
+  editingVisit = v;
+  $('editVisitId').value = v.id;
+  $('editOrg').value = v.org || '';
+  $('editPurpose').value = v.purpose || '';
+  $('editDate').value = v.date || '';
+  $('editFiles').value = '';
+  updateEditDay();
+
+  $('editCurrentFiles').innerHTML = (v.attachments || []).length
+    ? (v.attachments || []).map(a =>
+        `<a href="${esc(a.data)}" target="_blank" rel="noopener">📎 ${esc(a.name)}</a>`).join('')
+    : '<span class="hint">لا يوجد مرفق حالي</span>';
+
+  setStatus('editStatus', '', '');
+  $('editVisitModal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeEditVisit() {
+  $('editVisitModal').classList.add('hidden');
+  document.body.style.overflow = '';
+  editingVisit = null;
+}
+
+function updateEditDay() {
+  const d = $('editDate').value;
+  const box = $('editDayDisplay');
+  box.textContent = d ? ('اليوم: ' + dayName(d)) : '';
+  box.classList.toggle('show', !!d);
+}
+
+async function saveVisitEdit() {
+  if (!editingVisit) return;
+
+  const id = editingVisit.id;
+  const org = $('editOrg').value.trim();
+  const purpose = $('editPurpose').value.trim();
+  const date = $('editDate').value;
+  const btn = $('saveEditBtn');
+
+  if (!org) { setStatus('editStatus', 'err', '❌ أدخل اسم المدرسة'); return; }
+  if (!date) { setStatus('editStatus', 'err', '❌ اختر التاريخ'); return; }
+  if (date > todayIso()) { setStatus('editStatus', 'err', '❌ لا يمكن اختيار تاريخ مستقبلي'); return; }
+
+  const fileInput = $('editFiles');
+  const hasCurrentFiles = (editingVisit.attachments || []).length > 0;
+  if (!hasCurrentFiles && !(fileInput.files && fileInput.files.length)) {
+    setStatus('editStatus', 'err', '⚠️ برجاء إرفاق تقرير الزيارة (صورة أو PDF).');
+    return;
+  }
+
+  const conflict = myVisits.some(v => String(v.id) !== String(id) && v.date === date);
+  if (conflict) {
+    setStatus('editStatus', 'err', '⚠️ مسجّل زيارة بالفعل في هذا اليوم — مسموح زيارة واحدة كل يوم.');
+    return;
+  }
+
+  btn.disabled = true; btn.textContent = '⏳ جاري الحفظ...';
+  setStatus('editStatus', 'info', '⏳ جاري حفظ التعديلات...');
+
+  try {
+    const visit = {
+      id: id,
+      org: org,
+      purpose: purpose,
+      date: date,
+      day: dayName(date)
+    };
+
+    if (fileInput.files && fileInput.files.length) {
+      const attachments = [];
+      for (const file of Array.from(fileInput.files)) {
+        if (file.type.startsWith('image/')) {
+          const data = await compressImage(file);
+          if (data) attachments.push({ name: file.name, type: 'image/jpeg', data: data });
+        } else {
+          const data = await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload = e => res(e.target.result);
+            r.onerror = () => rej(new Error('تعذر قراءة: ' + file.name));
+            r.readAsDataURL(file);
+          });
+          attachments.push({ name: file.name, type: file.type, data: data });
+        }
+      }
+      if (!attachments.length) throw new Error('لم يتم تجهيز المرفق الجديد');
+      visit.attachments = attachments;
+    }
+
+    const res = await apiCall({ action: 'updateVisit', visit: visit }, 60000);
+    if (!res.ok) {
+      const msg = res.error === 'already_today'
+        ? 'مسجّل زيارة بالفعل في هذا اليوم — مسموح زيارة واحدة كل يوم.'
+        : (res.error || 'فشل حفظ التعديلات');
+      throw new Error(msg);
+    }
+
+    setStatus('editStatus', 'ok', '✅ تم تعديل الزيارة بنجاح');
+    await loadMyVisits();
+    setTimeout(closeEditVisit, 700);
+  } catch (err) {
+    setStatus('editStatus', 'err', '❌ ' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = '💾 حفظ التعديلات';
+  }
 }
 
 /* =====================================================================
@@ -1198,6 +1413,15 @@ async function boot() {
   const dateEl = $('date');
   dateEl.value = todayIso();
   dateEl.setAttribute('max', todayIso());
+  $('editDate').setAttribute('max', todayIso());
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('editVisitModal').classList.contains('hidden')) closeEditVisit();
+  });
+
+  $('editVisitModal').addEventListener('click', e => {
+    if (e.target === $('editVisitModal')) closeEditVisit();
+  });
 
   const saved = localStorage.getItem(LS_SESSION);
   if (saved) {
