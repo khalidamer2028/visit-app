@@ -78,10 +78,10 @@
   input:disabled, select:disabled { background: #f1f5f4; color: #94a3b8; }
   input::placeholder, textarea::placeholder { color: #a3afac; }
 
-  /* الإدارة قبل الاختيار تبان باهتة */
   select:has(option[value=""]:checked) { color: #a3afac; }
   option[value=""] { color: #a3afac; }
 
+  /* الأزرار العامة */
   button {
     background: linear-gradient(180deg, #12897c 0%, #0f766e 100%);
     color: #fff;
@@ -107,10 +107,38 @@
     box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
   }
   button.secondary:hover { background: #f2f9f7; border-color: #bfe0d9; }
-  button.danger { background: #fff; color: var(--danger); border: 1.5px solid #f3cccc; box-shadow: none; }
-  button.danger:hover { background: #fdf2f2; border-color: #efb4b4; }
-  button.admin { background: #fff; color: #2563eb; border: 1.5px solid #d5e3ff; box-shadow: none; }
-  button.admin:hover { background: #f3f7ff; border-color: #bcd3ff; }
+
+  /* الأزرار المتناسقة (الفتح والحذف) */
+  button.view-file, button.danger.small {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 10px;
+    margin: 0;
+    cursor: pointer;
+    transition: all .15s ease;
+    width: auto;
+    height: 38px;
+  }
+  button.view-file {
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1.5px solid #bfdbfe;
+    box-shadow: 0 1px 2px rgba(37, 99, 235, .05);
+  }
+  button.view-file:hover { background: #dbeafe; border-color: #93c5fd; }
+  button.danger.small {
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1.5px solid #fecaca;
+    box-shadow: 0 1px 2px rgba(220, 38, 38, .05);
+  }
+  button.danger.small:hover { background: #fee2e2; border-color: #fca5a5; }
+
   button.small { margin-top: 0; padding: 7px 11px; font-size: 12px; width: auto; border-radius: 9px; }
 
   /* كلمة السر + أيقونة العين */
@@ -200,7 +228,7 @@
   .badge.red { background: var(--danger); }
   .badge.blue { background: #2563eb; }
 
-  .actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .actions { display: flex; gap: 8px; margin-top: 15px; flex-wrap: wrap; align-items: center; }
   .hidden { display: none !important; }
 
   .btn-row { display: flex; gap: 8px; margin-top: 12px; }
@@ -221,20 +249,6 @@
     box-shadow: none;
   }
   button.soft-primary:hover { background: #d9efea; border-color: #b8dfd6; }
-
-  /* زر المرفق المميز (أزرق) */
-  button.view-file {
-    background: #eff6ff;
-    color: #2563eb;
-    border: 1.5px solid #bfdbfe;
-    box-shadow: none;
-    margin-top: 0;
-    padding: 7px 11px;
-    font-size: 12px;
-    width: auto;
-    border-radius: 9px;
-  }
-  button.view-file:hover { background: #dbeafe; border-color: #93c5fd; }
 
   /* نافذة تعديل الزيارة */
   .modal {
@@ -278,43 +292,55 @@
   .day-display { display: none; margin-top: 8px; padding: 10px; background: var(--brand-soft); border-radius: 10px; text-align: center; font-weight: 600; color: var(--brand); font-size: 13px; }
   .day-display.show { display: block; }
 
+  /* --- تصميم الهيدر الجديد --- */
   .topbar {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    background: rgba(255, 255, 255, .9);
+    background: #fff;
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    padding: 12px;
+    padding: 15px;
     margin-bottom: 12px;
     box-shadow: var(--shadow);
-    backdrop-filter: blur(8px);
   }
   .topbar-head {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
-    flex-wrap: nowrap;
+    gap: 10px;
+    margin-bottom: 15px;
   }
-  .topbar h1 { font-size: 18px; margin: 0; text-align: right; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .topbar-actions { display: flex; gap: 6px; flex-wrap: nowrap; flex: 0 0 auto; }
-  .topbar button { width: auto; margin: 0; padding: 7px 11px; font-size: 11.5px; border-radius: 10px; white-space: nowrap; }
+  .topbar h1 { font-size: 20px; margin: 0; text-align: right; display: flex; align-items: center; gap: 8px; color: var(--brand); }
+  
+  .topbar-actions { display: flex; gap: 8px; }
+  .topbar button.btn-icon {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    margin: 0;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8fbfa;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    box-shadow: none;
+    font-size: 16px;
+    transition: all .15s;
+  }
+  .topbar button.btn-icon:hover { background: var(--brand-soft); color: var(--brand); border-color: #cfe8e2; }
 
   .userchip {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     background: linear-gradient(180deg, #f8fbfa, #f3f8f7);
     border: 1px solid var(--line);
-    padding: 9px 11px;
+    padding: 12px;
     border-radius: 12px;
-    line-height: 1.5;
-    min-width: 0;
   }
   .userchip .avatar {
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     flex: 0 0 auto;
     border-radius: 50%;
     display: grid;
@@ -322,12 +348,12 @@
     background: linear-gradient(180deg, #12897c, #0f766e);
     color: #fff;
     font-weight: 800;
-    font-size: 15px;
+    font-size: 18px;
     box-shadow: 0 3px 8px rgba(15, 118, 110, .22);
   }
-  .userchip .uinfo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .userchip .uline1 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--ink); }
-  .userchip .uline2 { font-size: 11.5px; color: var(--muted); }
+  .userchip .uinfo { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .userchip .uline1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--ink); font-weight: 700; }
+  .userchip .uline2 { font-size: 12.5px; color: var(--muted); }
 
   .status { font-size: 12px; text-align: center; padding: 8px 10px; border-radius: 10px; margin-top: 8px; line-height: 1.6; }
   .status.ok { background: #e8f7ee; color: #166534; }
@@ -359,7 +385,8 @@
     color: var(--muted);
     border: none;
     padding: 9px 14px;
-    font-size: 12.5px;
+    font-size: 13px;
+    font-weight: 700;
     border-radius: 10px;
     box-shadow: none;
     white-space: nowrap;
@@ -375,13 +402,11 @@
 
   @media (max-width: 500px) {
     body { padding: 10px 10px 24px; }
-    h1 { font-size: 20px; }
     .card { padding: 14px; border-radius: 14px; }
-    .topbar { padding: 10px; }
-    .topbar-head { gap: 6px; flex-wrap: nowrap; }
-    .topbar h1 { font-size: 15px; }
-    .topbar-actions { width: auto; flex-wrap: nowrap; }
-    .topbar-actions button { flex: 0 0 auto; padding: 7px 9px; font-size: 11px; }
+    .topbar { padding: 12px; }
+    .topbar h1 { font-size: 17px; }
+    .userchip { padding: 10px; gap: 10px; }
+    .userchip .avatar { width: 38px; height: 38px; font-size: 16px; }
     .filters { grid-template-columns: 1fr; }
     .stats { grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .stat { padding: 10px; }
@@ -432,12 +457,13 @@
 
 <!-- ==================== التطبيق ==================== -->
 <div id="appView" class="hidden">
+  <!-- الهيدر الجديد -->
   <div class="topbar">
     <div class="topbar-head">
-      <h1>📋 سجل الزيارات</h1>
+      <h1><span style="font-size:22px;">📋</span> سجل الزيارات</h1>
       <div class="topbar-actions">
-        <button class="secondary" onclick="togglePassCard()">🔑 كلمة السر</button>
-        <button class="secondary" onclick="logout()">🚪 خروج</button>
+        <button class="btn-icon" onclick="togglePassCard()" title="كلمة السر">🔑</button>
+        <button class="btn-icon" onclick="logout()" title="خروج">🚪</button>
       </div>
     </div>
     <div class="userchip" id="userChip">—</div>
@@ -596,7 +622,7 @@
         <button type="button" class="eye" onclick="togglePw('gPass', this)" aria-label="إظهار كلمة السر"><svg class="ic-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="ic-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.5 10.5 0 0 1 12 5c6.4 0 10 7 10 7a17.8 17.8 0 0 1-3.2 4.1"/><path d="M6.2 6.2A17.7 17.7 0 0 0 2 12s3.6 7 10 7a10.5 10.5 0 0 0 4.1-.8"/></svg></button>
       </div>
       <div id="gPassHint" style="font-size:12px;color:#777;margin-top:4px;">
-        للمستخدم الجديد: تقدر تسيبها فاضية، والموجّه هيختار كلمة السر بنفسه أول دخول (وهتظهر هنا وفي الشيت بعد كده)، أو اكتب له كلمة سر مؤقتة.
+        للمستخدم الجديد: تقدر تسيبها فاضية، والموجّه هيختار كلمة السر بنفسه أول دخول.
         عند التعديل: اتركها فاضية لعدم التغيير، أو اكتب كلمة جديدة لإعادة تعيينها.
       </div>
 
@@ -658,7 +684,6 @@
 /* =====================================================================
    إعدادات
    ===================================================================== */
-// الرابط الجديد اللي انت بعتّه
 const API = 'https://script.google.com/macros/s/AKfycbxBH34NpQQ82_tlBmsl20Ld7laDxmXt3YfAZ4JfhsMcZY718s15BybrZ01V7DR4NkkeqQ/exec';
 const LS_SESSION = 'visits_session_v2';
 
@@ -688,13 +713,10 @@ function norm(s) {
   return String(s == null ? '' : s).replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, '').trim();
 }
 
-/* اسم موحّد للمرفق للعرض: «التقرير» أو «المرفق» بدل الاسم الأصلي */
 function displayFileName(name) {
   const n = String(name || '').trim();
   if (!n) return 'المرفق';
-  /* لو الاسم من السيرفر جاهز (التقرير / المرفق) سيبه زي ما هو */
   if (n === 'التقرير' || n === 'المرفق' || /^(التقرير|المرفق) \d+$/.test(n)) return n;
-  /* وإلا استنتج من الامتداد */
   return /\.pdf$/i.test(n) ? 'التقرير' : 'المرفق';
 }
 
@@ -857,7 +879,6 @@ async function changeMyPassword() {
   try {
     const res = await apiCall({ action: 'changePassword', oldPassword: oldPass, newPassword: newPass });
     if (!res.ok) throw new Error(res.error || 'فشل التغيير');
-
     setStatus('passStatus', 'ok', '✅ تم تغيير كلمة السر');
     $('oldPass').value = ''; $('newPass').value = ''; $('newPass2').value = '';
   } catch (err) {
@@ -872,10 +893,11 @@ function openApp() {
   const u = session.user;
   const roleCls = u.role === ROLE_MANAGER ? 'red' : u.role === ROLE_SUPER ? 'blue' : '';
   const initial = String(u.name || '').trim().charAt(0) || '👤';
+  
   $('userChip').innerHTML =
     `<span class="avatar" aria-hidden="true">${esc(initial)}</span>
      <span class="uinfo">
-       <span class="uline1"><b>${esc(u.name || '')}</b><span class="badge ${roleCls}">${esc(u.role || '')}</span></span>
+       <span class="uline1">${esc(u.name || '')} <span class="badge ${roleCls}">${esc(u.role || '')}</span></span>
        <span class="uline2">${esc(u.edu || '')}</span>
      </span>`;
 
@@ -1051,11 +1073,9 @@ function renderMine() {
     <div class="visit">
       <h3>${esc(v.org)} <span class="badge ${v.date === today ? '' : 'gray'}">${esc(v.date)} ${v.day ? '— ' + esc(v.day) : ''}</span></h3>
       ${v.purpose ? `<p><b>الغرض:</b> ${esc(v.purpose)}</p>` : ''}
-      <div class="files">
-        ${(v.attachments || []).map(a =>
-          `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📎 ${esc(displayFileName(a.name))}</button>`).join('')}
-      </div>
       <div class="actions">
+        ${(v.attachments || []).map(a =>
+          `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📄 فتح ${esc(displayFileName(a.name))}</button>`).join('')}
         <button class="secondary small" data-id="${esc(v.id)}" onclick="openEditVisit(this.dataset.id)">✏️ تعديل الزيارة</button>
       </div>
     </div>`).join('');
@@ -1075,7 +1095,7 @@ function openEditVisit(id) {
 
   $('editCurrentFiles').innerHTML = (v.attachments || []).length
     ? (v.attachments || []).map(a =>
-        `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📎 ${esc(displayFileName(a.name))}</button>`).join('')
+        `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📄 فتح ${esc(displayFileName(a.name))}</button>`).join('')
     : '<span class="hint">لا يوجد مرفق حالي</span>';
 
   setStatus('editStatus', '', '');
@@ -1232,13 +1252,11 @@ function renderAdminList() {
       <p><b>الإدارة:</b> ${esc(v.edu)}</p>
       <p><b>الموجّه:</b> ${esc(v.name)} — ${esc(v.job)}</p>
       <p><b>نوع الزيارة:</b> ${esc(v.purpose)}</p>
-      <div class="files">
+      <div class="actions">
         ${(v.attachments || []).map(a =>
-          `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📎 ${esc(displayFileName(a.name))}</button>`).join('')}
+          `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📄 فتح ${esc(displayFileName(a.name))}</button>`).join('')}
+        ${isManager ? `<button class="danger small" onclick="deleteVisit('${esc(v.id)}')">🗑️ حذف نهائي</button>` : ''}
       </div>
-      ${isManager ? `<div class="actions">
-        <button class="danger small" onclick="deleteVisit('${esc(v.id)}')">🗑️ حذف نهائي</button>
-      </div>` : ''}
     </div>`).join('');
 }
 
@@ -1256,7 +1274,6 @@ async function deleteVisit(id) {
   try {
     const res = await apiCall({ action: 'deleteVisit', id: id }, 60000);
     if (!res.ok) throw new Error(res.error || 'فشل الحذف');
-
     await loadAdminVisits();
     alert('✅ تم حذف الزيارة');
   } catch (err) {
@@ -1356,12 +1373,10 @@ async function saveGuide() {
 
   try {
     const res = await apiCall({ action: 'saveGuide', guide: guide });
-
     if (!res.ok) {
       setStatus('guidesStatus', 'err', '❌ ' + (res.error || 'فشل الحفظ'));
       return;
     }
-
     setStatus('guidesStatus', 'ok', '✅ تم الحفظ');
     resetGuideForm();
     await loadGuides();
