@@ -193,7 +193,6 @@
   .visit h3 { font-size: 14px; color: var(--ink); margin-bottom: 6px; font-weight: 700; }
   .visit p { font-size: 12.5px; margin: 3px 0; color: #475569; }
   .files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .files a { font-size: 12px; background: var(--brand-soft); padding: 5px 9px; border-radius: 8px; color: var(--brand); text-decoration: none; }
   .empty { text-align: center; color: #94a3b8; padding: 22px; font-size: 13px; }
 
   .badge { display: inline-block; background: var(--brand); color: #fff; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; }
@@ -222,6 +221,20 @@
     box-shadow: none;
   }
   button.soft-primary:hover { background: #d9efea; border-color: #b8dfd6; }
+
+  /* زر المرفق المميز (أزرق) */
+  button.view-file {
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1.5px solid #bfdbfe;
+    box-shadow: none;
+    margin-top: 0;
+    padding: 7px 11px;
+    font-size: 12px;
+    width: auto;
+    border-radius: 9px;
+  }
+  button.view-file:hover { background: #dbeafe; border-color: #93c5fd; }
 
   /* نافذة تعديل الزيارة */
   .modal {
@@ -645,7 +658,8 @@
 /* =====================================================================
    إعدادات
    ===================================================================== */
-const API = 'https://script.google.com/macros/s/AKfycbx7dZvTc15L_WUIeGAYUk9fJYJmDGIpExD0bf_THKgOVC_FVpDNW65xSDTwHww4jr_LvQ/exec';
+// الرابط الجديد اللي انت بعتّه
+const API = 'https://script.google.com/macros/s/AKfycbxBH34NpQQ82_tlBmsl20Ld7laDxmXt3YfAZ4JfhsMcZY718s15BybrZ01V7DR4NkkeqQ/exec';
 const LS_SESSION = 'visits_session_v2';
 
 const EDUS = ['المديرية','شرق طنطا','غرب طنطا','شرق المحلة','غرب المحلة','زفتى',
@@ -707,7 +721,6 @@ function randKey() {
   }
 }
 
-/* الكتابة بـ no-cors (زي ما كان شغال) */
 async function apiPost(payload) {
   const body = Object.assign({}, payload, { token: session ? session.token : '' });
   await fetch(API, {
@@ -718,13 +731,10 @@ async function apiPost(payload) {
   });
 }
 
-/* بعت العملية واقرأ نتيجتها الحقيقية (نجاح / رسالة خطأ) */
 async function apiCall(payload, timeoutMs) {
   const key = randKey();
   timeoutMs = timeoutMs || 20000;
-
   try { await apiPost(Object.assign({}, payload, { key: key })); } catch (_) {}
-
   const started = Date.now();
   while (Date.now() - started < timeoutMs) {
     await new Promise(r => setTimeout(r, 400));
@@ -745,7 +755,6 @@ function setStatus(el, cls, text) {
   box.textContent = text || '';
 }
 
-/* إظهار / إخفاء كلمة السر */
 function togglePw(id, btn) {
   const el = $(id);
   if (!el) return;
@@ -822,9 +831,6 @@ function logout() {
   setStatus('loginStatus', '', '');
 }
 
-/* =====================================================================
-   تغيير كلمة السر
-   ===================================================================== */
 function togglePassCard() {
   const card = $('passCard');
   card.classList.toggle('hidden');
@@ -859,9 +865,6 @@ async function changeMyPassword() {
   }
 }
 
-/* =====================================================================
-   تشغيل التطبيق حسب الدور
-   ===================================================================== */
 function openApp() {
   $('loginView').classList.add('hidden');
   $('appView').classList.remove('hidden');
@@ -880,7 +883,6 @@ function openApp() {
   if (u.role === ROLE_MANAGER) {
     tabs.push(['visits', '🗂️ الزيارات'], ['guides', '👥 الموجّهون']);
   } else if (u.role === ROLE_SUPER) {
-    /* المشرف موجّه كمان: يسجّل زياراته + يشوف زيارات إدارته */
     tabs.push(['add', '📝 زيارة جديدة'], ['mine', '📄 زياراتي'], ['visits', '🗂️ زيارات الإدارة']);
   } else {
     tabs.push(['add', '📝 زيارة جديدة'], ['mine', '📄 زياراتي']);
@@ -889,7 +891,6 @@ function openApp() {
   $('tabs').innerHTML = tabs.map(([key, label]) =>
     `<button data-tab="${key}" onclick="showTab('${key}')">${label}</button>`).join('');
 
-  /* المشرف ميشوفش فلتر الإدارة (بياناته محصورة أصلاً) */
   $('eduFilterWrap').classList.toggle('hidden', u.role !== ROLE_MANAGER);
 
   showTab(tabs[0][0]);
@@ -909,9 +910,6 @@ function showTab(key) {
   if (key === 'guides') loadGuides();
 }
 
-/* =====================================================================
-   وضع الموجّه
-   ===================================================================== */
 async function loadMyVisits() {
   try {
     const data = await apiGet({ action: 'data', scope: 'mine' });
@@ -1055,7 +1053,7 @@ function renderMine() {
       ${v.purpose ? `<p><b>الغرض:</b> ${esc(v.purpose)}</p>` : ''}
       <div class="files">
         ${(v.attachments || []).map(a =>
-          `<a href="${esc(a.data)}" target="_blank" rel="noopener">📎 ${esc(displayFileName(a.name))}</a>`).join('')}
+          `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📎 ${esc(displayFileName(a.name))}</button>`).join('')}
       </div>
       <div class="actions">
         <button class="secondary small" data-id="${esc(v.id)}" onclick="openEditVisit(this.dataset.id)">✏️ تعديل الزيارة</button>
@@ -1063,9 +1061,6 @@ function renderMine() {
     </div>`).join('');
 }
 
-/* =====================================================================
-   تعديل زيارة — الموجّه/المشرف يعدّل زياراته فقط
-   ===================================================================== */
 function openEditVisit(id) {
   const v = myVisits.find(x => String(x.id) === String(id));
   if (!v) return;
@@ -1080,7 +1075,7 @@ function openEditVisit(id) {
 
   $('editCurrentFiles').innerHTML = (v.attachments || []).length
     ? (v.attachments || []).map(a =>
-        `<a href="${esc(a.data)}" target="_blank" rel="noopener">📎 ${esc(displayFileName(a.name))}</a>`).join('')
+        `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📎 ${esc(displayFileName(a.name))}</button>`).join('')
     : '<span class="hint">لا يوجد مرفق حالي</span>';
 
   setStatus('editStatus', '', '');
@@ -1177,9 +1172,6 @@ async function saveVisitEdit() {
   }
 }
 
-/* =====================================================================
-   لوحة المدير / المشرف
-   ===================================================================== */
 async function loadAdminVisits() {
   setStatus('fetchStatus', 'info', '⏳ جاري التحديث...');
   try {
@@ -1242,7 +1234,7 @@ function renderAdminList() {
       <p><b>نوع الزيارة:</b> ${esc(v.purpose)}</p>
       <div class="files">
         ${(v.attachments || []).map(a =>
-          `<a href="${esc(a.data)}" target="_blank" rel="noopener">📎 ${esc(displayFileName(a.name))}</a>`).join('')}
+          `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📎 ${esc(displayFileName(a.name))}</button>`).join('')}
       </div>
       ${isManager ? `<div class="actions">
         <button class="danger small" onclick="deleteVisit('${esc(v.id)}')">🗑️ حذف نهائي</button>
@@ -1272,9 +1264,6 @@ async function deleteVisit(id) {
   }
 }
 
-/* =====================================================================
-   إدارة الموجّهين (مدير فقط)
-   ===================================================================== */
 async function loadGuides() {
   setStatus('guidesStatus', 'info', '⏳ جاري تحميل القائمة...');
   try {
@@ -1413,13 +1402,9 @@ async function removeGuide(nationalId) {
   }
 }
 
-/* =====================================================================
-   البدء
-   ===================================================================== */
 async function boot() {
   initLogin();
 
-  /* إعدادات التاريخ الافتراضية */
   const dateEl = $('date');
   dateEl.value = todayIso();
   dateEl.setAttribute('max', todayIso());
