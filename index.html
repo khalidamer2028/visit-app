@@ -4,22 +4,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#1e6f5c">
-<title>سجل زيارات الموجّه</title>
+<title>سجل زيارات الموجّهين</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
   body { background: #f0f4f3; color: #222; padding: 15px; padding-bottom: 30px; }
   h1 { text-align: center; color: #1e6f5c; margin-bottom: 6px; font-size: 22px; }
   .subtitle { text-align: center; color: #666; font-size: 13px; margin-bottom: 15px; line-height: 1.6; }
-  .subtitle b { color: #1e6f5c; }
   .card { background: #fff; border-radius: 12px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
   .card h3 { color: #1e6f5c; margin-bottom: 10px; font-size: 16px; }
   label { display: block; margin: 10px 0 5px; font-weight: 600; color: #333; font-size: 14px; }
   input, textarea, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; background: #fff; }
+  input:disabled, select:disabled { background: #eee; color: #666; }
   button { background: #1e6f5c; color: #fff; border: none; padding: 12px 18px; border-radius: 8px; font-size: 15px; cursor: pointer; margin-top: 10px; width: 100%; font-weight: 600; transition: .2s; }
   button:hover { background: #145043; }
+  button:disabled { opacity: .6; cursor: not-allowed; }
   button.secondary { background: #6c757d; }
   button.danger { background: #c0392b; }
   button.admin { background: #2980b9; }
+  button.small { margin-top: 0; padding: 7px 10px; font-size: 12px; width: auto; }
   .row { display: flex; gap: 10px; }
   .row > * { flex: 1; }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px,1fr)); gap: 10px; }
@@ -33,106 +35,123 @@
   .visit p { font-size: 13px; margin: 3px 0; color: #444; }
   .files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .files a { font-size: 12px; background: #e3efec; padding: 4px 8px; border-radius: 6px; color: #1e6f5c; text-decoration: none; }
-  .files img { width: 60px; height: 60px; object-fit: cover; border-radius: 6px; border: 1px solid #ccc; }
   .empty { text-align: center; color: #999; padding: 20px; }
   .badge { display: inline-block; background: #1e6f5c; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 11px; }
-  .actions { display: flex; gap: 6px; margin-top: 10px; }
-  .actions button { margin-top: 0; padding: 8px; font-size: 13px; }
-  .hidden { display: none; }
+  .badge.gray { background: #6c757d; }
+  .badge.red { background: #c0392b; }
+  .badge.blue { background: #2980b9; }
+  .actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .hidden { display: none !important; }
   .day-display { display: none; margin-top: 8px; padding: 10px; background: #e3efec; border-radius: 8px; text-align: center; font-weight: 600; color: #1e6f5c; font-size: 14px; }
   .day-display.show { display: block; }
-  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
   .topbar button { width: auto; margin: 0; padding: 8px 14px; font-size: 13px; }
+  .userchip { font-size: 12px; background: #fff; padding: 6px 10px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.1); line-height: 1.5; }
   .status { font-size: 12px; text-align: center; padding: 6px; border-radius: 6px; margin-top: 8px; }
   .status.ok { background: #d4edda; color: #155724; }
   .status.err { background: #f8d7da; color: #721c24; }
   .status.info { background: #d1ecf1; color: #0c5460; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tabs button { width: auto; margin: 0; background: #fff; color: #1e6f5c; border: 1px solid #cfe0db; padding: 8px 14px; font-size: 13px; }
+  .tabs button.active { background: #1e6f5c; color: #fff; border-color: #1e6f5c; }
+  .table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .table th, .table td { padding: 8px 6px; border-bottom: 1px solid #e6e6e6; text-align: right; vertical-align: middle; }
+  .table th { background: #f3f8f6; color: #1e6f5c; font-size: 12px; }
+  .table tr:hover td { background: #fafcfb; }
+  .scroll { overflow-x: auto; }
 </style>
 </head>
 <body>
 
-<div class="topbar">
-  <h1 style="margin:0;">📋 سجل الزيارات</h1>
-  <button class="admin" id="adminBtn" onclick="openAdmin()">🔐 مدير</button>
-</div>
-<p class="subtitle" id="guideNameLabel">—</p>
+<!-- ==================== شاشة الدخول ==================== -->
+<div id="loginView">
+  <h1>📋 سجل زيارات الموجّهين</h1>
+  <p class="subtitle">ادخل بالإدارة + رقمك القومي + كلمة السر</p>
 
-<!-- ============ وضع الموجّه ============ -->
-<div id="guideMode">
-
-  <!-- بيانات الموجّه -->
-  <div class="card" id="guideSetupCard">
-    <h3>👤 بيانات الموجّه</h3>
-    <label>الإدارة التعليمية</label>
-    <input type="text" id="guideEdu" placeholder="مثال: إدارة شرق طنطا">
-
-    <label>اسم الموجّه</label>
-    <input type="text" id="guideName" placeholder="اسمك">
-
-    <label>الوظيفة</label>
-    <input type="text" id="guideJob" placeholder="مثال: موجه تربية نفسية">
-
-    <button onclick="saveGuide()">💾 حفظ البيانات</button>
-  </div>
-
-  <div class="card hidden" id="guideSavedCard">
-    <h3>👤 بيانات الموجّه</h3>
-    <div style="font-size:13px;line-height:1.8;" id="guideInfoText"></div>
-    <button class="secondary" onclick="editGuide()">✏️ تعديل</button>
-  </div>
-
-  <!-- إضافة زيارة -->
-  <div class="card" id="addCard" style="display:none;">
-    <h3>زيارة جديدة</h3>
-    <label>اسم المدرسة</label>
-    <input type="text" id="org" placeholder="مثال: مدرسة الرافعى الثانوية">
-
-    <label>نوع الزيارة / الغرض</label>
-    <input type="text" id="purpose" placeholder="مثال: متابعة ">
-
-    <label>التاريخ</label>
-    <input type="date" id="date" onchange="showDay()">
-    <div class="day-display" id="dayDisplay"></div>
-
-    <label>تقرير الزيارة (صورة أو PDF) <span style="color:#c0392b;">*إجباري</span></label>
-    <input type="file" id="files" accept="image/*,application/pdf" multiple>
-
-    <button onclick="addVisit()">💾 حفظ وإرسال الزيارة</button>
-    <div id="sendStatus"></div>
-  </div>
-
-</div>
-
-<!-- ============ وضع المدير ============ -->
-<div id="adminMode" class="hidden">
   <div class="card">
-    <h3>🔐 لوحة المدير</h3>
+    <h3>🔐 تسجيل الدخول</h3>
+
+    <label>الإدارة التعليمية</label>
+    <select id="loginEdu">
+      <option value="">— اختر الإدارة —</option>
+    </select>
+
+    <label>الرقم القومي</label>
+    <input type="text" id="loginId" inputmode="numeric" maxlength="14" placeholder="14 رقماً" autocomplete="off">
+
     <label>كلمة السر</label>
-    <input type="password" id="adminPass" placeholder="أدخل كلمة السر">
-    <button onclick="loginAdmin()">دخول</button>
+    <input type="password" id="loginPass" placeholder="كلمة السر" autocomplete="current-password">
+
+    <button id="loginBtn" onclick="doLogin()">دخول</button>
     <div id="loginStatus"></div>
   </div>
 
-  <div id="adminPanel" class="hidden">
-    <div class="card">
-      <h3>⚙️ إعدادات</h3>
-      <label>رابط Apps Script (Web App URL)</label>
-      <input type="text" id="apiUrl" placeholder="https://script.google.com/macros/s/...">
-      <button class="secondary" onclick="saveApiUrl()">💾 حفظ الرابط</button>
-      <button class="secondary" onclick="fetchVisits()">🔄 تحديث الزيارات</button>
-      <div id="fetchStatus"></div>
-    </div>
+  <p class="subtitle" style="margin-top:10px;">لو رقمك غير مسجّل، راجع إدارة التربية النفسية</p>
+</div>
 
-    <div class="card">
-      <h3>🔑 تغيير كلمة سر المدير</h3>
-      <label>كلمة السر الجديدة</label>
-      <input type="password" id="newAdminPass" placeholder="أدخل كلمة السر الجديدة">
-      <button class="secondary" onclick="changeAdminPass()">🔄 تحديث كلمة السر</button>
-      <div id="passStatus"></div>
+<!-- ==================== التطبيق ==================== -->
+<div id="appView" class="hidden">
+  <div class="topbar">
+    <h1 style="margin:0;text-align:right;">📋 سجل الزيارات</h1>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <span class="userchip" id="userChip">—</span>
+      <button class="secondary" onclick="togglePassCard()">🔑 كلمة السر</button>
+      <button class="secondary" onclick="logout()">🚪 خروج</button>
     </div>
+  </div>
 
+  <!-- ===== تغيير كلمة السر ===== -->
+  <div class="card hidden" id="passCard">
+    <h3>🔑 تغيير كلمة السر</h3>
+    <label>كلمة السر الحالية</label>
+    <input type="password" id="oldPass" autocomplete="current-password">
+    <label>كلمة السر الجديدة</label>
+    <input type="password" id="newPass" autocomplete="new-password" placeholder="6 أحرف على الأقل">
+    <label>تأكيد كلمة السر الجديدة</label>
+    <input type="password" id="newPass2" autocomplete="new-password">
+    <button onclick="changeMyPassword()">💾 حفظ كلمة السر</button>
+    <button class="secondary" onclick="togglePassCard()">إغلاق</button>
+    <div id="passStatus"></div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <!-- ========== زيارة جديدة (موجه) ========== -->
+  <div id="tabAdd" class="tabpane hidden">
     <div class="card">
-      <h3>📊 إحصائيات المدير</h3>
+      <h3>➕ زيارة جديدة</h3>
+
+      <label>اسم المدرسة</label>
+      <input type="text" id="org" placeholder="مثال: مدرسة الرافعي الثانوية">
+
+      <label>نوع الزيارة / الغرض</label>
+      <input type="text" id="purpose" placeholder="مثال: متابعة">
+
+      <label>التاريخ</label>
+      <input type="date" id="date" onchange="refreshGuideState()">
+      <div class="day-display" id="dayDisplay"></div>
+      <div id="dateMsg"></div>
+
+      <label>تقرير الزيارة (صورة أو PDF) <span style="color:#c0392b;">*إجباري</span></label>
+      <input type="file" id="files" accept="image/*,application/pdf" multiple>
+
+      <button id="saveVisitBtn" onclick="addVisit()">💾 حفظ وإرسال الزيارة</button>
+      <div id="sendStatus"></div>
+    </div>
+  </div>
+
+  <!-- ========== زياراتي (موجه) ========== -->
+  <div id="tabMine" class="tabpane hidden">
+    <div class="card">
+      <h3>📄 زياراتي</h3>
+      <div id="mineList"></div>
+    </div>
+  </div>
+
+  <!-- ========== كل الزيارات (مدير/مشرف) ========== -->
+  <div id="tabVisits" class="tabpane hidden">
+    <div class="card">
+      <h3>📊 إحصائيات</h3>
       <div class="stats">
         <div class="stat"><div class="num" id="aTotal">0</div><div class="lbl">إجمالي</div></div>
         <div class="stat"><div class="num" id="aMonth">0</div><div class="lbl">هذا الشهر</div></div>
@@ -157,313 +176,494 @@
           <label>إلى تاريخ</label>
           <input type="date" id="filterTo" onchange="renderAdminList()">
         </div>
-        <div>
+        <div id="eduFilterWrap">
           <label>الإدارة</label>
           <select id="filterEdu" onchange="renderAdminList()"><option value="">الكل</option></select>
         </div>
       </div>
       <button class="secondary" onclick="resetAdminFilters()">🔄 إعادة ضبط</button>
+      <button class="secondary" onclick="loadAdminVisits()">🔄 تحديث الزيارات</button>
+      <div id="fetchStatus"></div>
     </div>
 
     <div class="card">
-      <h3>🗂️ كل الزيارات</h3>
+      <h3>🗂️ الزيارات</h3>
       <div id="adminList"></div>
     </div>
+  </div>
 
-    <button class="secondary" onclick="logoutAdmin()">🚪 خروج من لوحة المدير</button>
+  <!-- ========== إدارة الموجّهين (مدير) ========== -->
+  <div id="tabGuides" class="tabpane hidden">
+    <div class="card">
+      <h3 id="guideFormTitle">👤 إضافة موجّه / مشرف</h3>
+
+      <label>الرقم القومي</label>
+      <input type="text" id="gId" inputmode="numeric" maxlength="14" placeholder="14 رقماً" autocomplete="off">
+
+      <label>الاسم</label>
+      <input type="text" id="gName" placeholder="الاسم بالكامل">
+
+      <label>الوظيفة</label>
+      <input type="text" id="gJob" placeholder="مثال: موجه تربية نفسية">
+
+      <div class="row">
+        <div>
+          <label>الإدارة</label>
+          <select id="gEdu"></select>
+        </div>
+        <div>
+          <label>الدور</label>
+          <select id="gRole">
+            <option value="موجه">موجّه</option>
+            <option value="مشرف">مشرف</option>
+            <option value="مدير">مدير</option>
+          </select>
+        </div>
+      </div>
+
+      <label>كلمة السر</label>
+      <input type="password" id="gPass" autocomplete="new-password" placeholder="6 أحرف على الأقل">
+      <div id="gPassHint" style="font-size:12px;color:#777;margin-top:4px;">
+        للمستخدم الجديد: كلمة سر مؤقتة بلّغها له. عند التعديل: اتركها فاضية لعدم التغيير، أو اكتب كلمة جديدة لإعادة تعيينها.
+      </div>
+
+      <button id="gSaveBtn" onclick="saveGuide()">💾 حفظ</button>
+      <button class="secondary hidden" id="gCancelBtn" onclick="resetGuideForm()">إلغاء التعديل</button>
+      <div id="guideStatus"></div>
+    </div>
+
+    <div class="card">
+      <h3>👥 قائمة الموجّهين والمشرفين</h3>
+      <input type="text" id="guideSearch" oninput="renderGuides()" placeholder="بحث بالاسم أو الرقم القومي...">
+      <div class="scroll" style="margin-top:10px;">
+        <table class="table">
+          <thead>
+            <tr><th>الاسم</th><th>الرقم القومي</th><th>الإدارة</th><th>الدور</th><th>الحالة</th><th>إجراءات</th></tr>
+          </thead>
+          <tbody id="guidesBody"></tbody>
+        </table>
+      </div>
+      <div id="guidesStatus"></div>
+    </div>
   </div>
 </div>
 
 <script>
-/* ================== إعدادات ================== */
-const LS_GUIDE = 'guide_profile_v5';
-const LS_API = 'api_url_v1';
-const LS_ADMIN_PASS = 'admin_pass_v1';
-const DEFAULT_ADMIN_PASS = 'admin123'; 
-const LOCAL_VISITS = 'guide_local_visits_v5';
+/* =====================================================================
+   إعدادات
+   ===================================================================== */
+const API = 'https://script.google.com/macros/s/AKfycbwniqz5wXsLywbLM9LaXpl6OpnnM0MB8iZtms5ykHflDIYcmtSO4i0yGzp2xaaYl4hkSQ/exec';
+const LS_SESSION = 'visits_session_v2';
 
-/* ⬇️⬇️⬇️ تم وضع الرابط الجديد الخاص بك هنا ⬇️⬇️⬇️ */
-const HARDCODED_API = 'https://script.google.com/macros/s/AKfycbwIWN8l5ZetFoDhVrMVKFEEoT3M4V2fJ1PhT_l4L3P__naZwgE4mBbZrSQxvRjpMZaJSw/exec'; 
+const EDUS = ['المديرية','شرق طنطا','غرب طنطا','شرق المحلة','غرب المحلة','زفتى',
+              'السنطة','كفرالزيات','سمنود','قطور','بسيون'];
+const ROLE_GUIDE = 'موجه', ROLE_SUPER = 'مشرف', ROLE_MANAGER = 'مدير';
 
-let guide = JSON.parse(localStorage.getItem(LS_GUIDE) || 'null');
+let session = null;
+let myVisits = [];
 let adminVisits = [];
-let isAdmin = false;
+let guidesList = [];
+let activeTab = '';
 
-/* ================== اسم الموجّه ================== */
-function saveGuide() {
-  const edu = document.getElementById('guideEdu').value.trim();
-  const name = document.getElementById('guideName').value.trim();
-  const job = document.getElementById('guideJob').value.trim();
-  if (!edu) { alert('أدخل الإدارة التعليمية'); return; }
-  if (!name) { alert('أدخل اسم الموجّه'); return; }
-  if (!job) { alert('أدخل الوظيفة'); return; }
-  guide = { edu, name, job };
-  localStorage.setItem(LS_GUIDE, JSON.stringify(guide));
-  refreshGuideUI();
-  alert('✅ تم حفظ البيانات');
+/* =====================================================================
+   أدوات
+   ===================================================================== */
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function $(id) { return document.getElementById(id); }
+function todayIso() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); }
+function dayName(dateStr) {
+  if (!dateStr) return '';
+  const days = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  return days[new Date(dateStr + 'T12:00:00').getDay()] || '';
+}
+function norm(s) {
+  return String(s == null ? '' : s).replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, '').trim();
 }
 
-function editGuide() {
-  document.getElementById('guideSavedCard').classList.add('hidden');
-  document.getElementById('guideSetupCard').classList.remove('hidden');
-  document.getElementById('guideEdu').value = guide?.edu || '';
-  document.getElementById('guideName').value = guide?.name || '';
-  document.getElementById('guideJob').value = guide?.job || '';
+async function apiGet(params) {
+  const q = new URLSearchParams();
+  Object.keys(params || {}).forEach(k => q.set(k, params[k]));
+  if (session) q.set('token', session.token);
+  q.set('t', Date.now());
+  const res = await fetch(API + '?' + q.toString());
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'خطأ غير معروف');
+  return data;
 }
 
-function refreshGuideUI() {
-  const setup = document.getElementById('guideSetupCard');
-  const saved = document.getElementById('guideSavedCard');
-  const addCard = document.getElementById('addCard');
-  const label = document.getElementById('guideNameLabel');
-
-  if (guide) {
-    setup.classList.add('hidden');
-    saved.classList.remove('hidden');
-    addCard.style.display = 'block';
-    document.getElementById('guideInfoText').innerHTML =
-      `<b>الإدارة:</b> ${esc(guide.edu)}<br><b>الموجّه:</b> ${esc(guide.name)}<br><b>الوظيفة:</b> ${esc(guide.job)}`;
-    label.innerHTML = `${esc(guide.edu)} — <b>${esc(guide.name)}</b> (${esc(guide.job)})`;
-  } else {
-    setup.classList.remove('hidden');
-    saved.classList.add('hidden');
-    addCard.style.display = 'none';
-    label.textContent = '—';
+function randKey() {
+  try {
+    const a = new Uint8Array(16);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    return Array.from(a).map(b => b.toString(16).padStart(2, '0')).join('');
+  } catch (_) {
+    let s = '';
+    for (let i = 0; i < 32; i++) s += Math.floor(Math.random() * 16).toString(16);
+    return s;
   }
 }
 
-/* ================== التاريخ ================== */
-const now = new Date();
-const todayStr = now.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
-const dateInput = document.getElementById('date');
-dateInput.value = todayStr;
-dateInput.setAttribute('max', todayStr); 
-showDay();
-
-function showDay() {
-  const val = document.getElementById('date').value;
-  const box = document.getElementById('dayDisplay');
-  if (!val) { box.classList.remove('show'); return; }
-  box.textContent = 'اليوم: ' + getDayName(val);
-  box.classList.add('show');
-}
-function getDayName(dateStr) {
-  if (!dateStr) return '';
-  const days = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-  const d = new Date(dateStr + 'T12:00:00');
-  return days[d.getDay()];
+/* الكتابة بـ no-cors (زي ما كان شغال) */
+async function apiPost(payload) {
+  const body = Object.assign({}, payload, { token: session ? session.token : '' });
+  await fetch(API, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(body)
+  });
 }
 
-/* ================== ضغط الصور ================== */
-function compressImage(file, maxWidth = 1024, quality = 0.7) {
+/* بعت العملية واقرأ نتيجتها الحقيقية (نجاح / رسالة خطأ) */
+async function apiCall(payload, timeoutMs) {
+  const key = randKey();
+  timeoutMs = timeoutMs || 20000;
+
+  try { await apiPost(Object.assign({}, payload, { key: key })); } catch (_) {}
+
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    await new Promise(r => setTimeout(r, 400));
+    try {
+      const res = await fetch(API + '?action=result&key=' + key + '&t=' + Date.now());
+      const d = await res.json();
+      if (d && d.pending) continue;
+      return d || { ok: false, error: 'رد غير مفهوم من السيرفر' };
+    } catch (_) {}
+  }
+  return { ok: false, error: 'انتهت مهلة الاتصال بالسيرفر — جرّب تاني' };
+}
+
+function setStatus(el, cls, text) {
+  const box = typeof el === 'string' ? $(el) : el;
+  if (!box) return;
+  box.className = cls ? 'status ' + cls : '';
+  box.textContent = text || '';
+}
+
+/* =====================================================================
+   الدخول
+   ===================================================================== */
+function initLogin() {
+  const sel = $('loginEdu');
+  const gSel = $('gEdu');
+  sel.innerHTML = '<option value="">— اختر الإدارة —</option>' +
+    EDUS.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('');
+  gSel.innerHTML = EDUS.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('');
+}
+
+async function doLogin() {
+  const edu = $('loginEdu').value;
+  const id = $('loginId').value.trim();
+  const pass = $('loginPass').value;
+  const btn = $('loginBtn');
+
+  if (!edu) { setStatus('loginStatus', 'err', '❌ اختر الإدارة أولاً'); return; }
+  if (!/^\d{14}$/.test(id)) { setStatus('loginStatus', 'err', '❌ الرقم القومي يجب أن يكون 14 رقماً'); return; }
+  if (!pass) { setStatus('loginStatus', 'err', '❌ أدخل كلمة السر'); return; }
+
+  btn.disabled = true; btn.textContent = '⏳ جاري الدخول...';
+  setStatus('loginStatus', 'info', '⏳ جاري التحقق...');
+
+  try {
+    const data = await apiCall({ action: 'login', nationalId: id, edu: edu, password: pass }, 30000);
+    if (!data.ok) throw new Error(data.error || 'فشل الدخول');
+    session = { token: data.token, user: data.user };
+    localStorage.setItem(LS_SESSION, JSON.stringify(session));
+    $('loginId').value = '';
+    $('loginPass').value = '';
+    setStatus('loginStatus', '', '');
+    openApp();
+  } catch (err) {
+    setStatus('loginStatus', 'err', '❌ ' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'دخول';
+  }
+}
+
+function logout() {
+  session = null;
+  localStorage.removeItem(LS_SESSION);
+  myVisits = []; adminVisits = []; guidesList = [];
+  $('appView').classList.add('hidden');
+  $('loginView').classList.remove('hidden');
+  $('loginEdu').value = '';
+  $('passCard').classList.add('hidden');
+  $('oldPass').value = ''; $('newPass').value = ''; $('newPass2').value = '';
+  setStatus('passStatus', '', '');
+}
+
+/* =====================================================================
+   تغيير كلمة السر
+   ===================================================================== */
+function togglePassCard() {
+  const card = $('passCard');
+  card.classList.toggle('hidden');
+  if (!card.classList.contains('hidden')) {
+    $('oldPass').value = ''; $('newPass').value = ''; $('newPass2').value = '';
+    setStatus('passStatus', '', '');
+    $('oldPass').focus();
+  }
+}
+
+async function changeMyPassword() {
+  const oldPass = $('oldPass').value;
+  const newPass = $('newPass').value;
+  const newPass2 = $('newPass2').value;
+
+  if (!oldPass) { setStatus('passStatus', 'err', '❌ أدخل كلمة السر الحالية'); return; }
+  if (newPass.length < 6) { setStatus('passStatus', 'err', '❌ كلمة السر الجديدة 6 أحرف على الأقل'); return; }
+  if (newPass !== newPass2) { setStatus('passStatus', 'err', '❌ كلمتا السر غير متطابقتين'); return; }
+
+  setStatus('passStatus', 'info', '⏳ جاري الحفظ...');
+  try {
+    const res = await apiCall({ action: 'changePassword', oldPassword: oldPass, newPassword: newPass });
+    if (!res.ok) throw new Error(res.error || 'فشل التغيير');
+
+    setStatus('passStatus', 'ok', '✅ تم تغيير كلمة السر');
+    $('oldPass').value = ''; $('newPass').value = ''; $('newPass2').value = '';
+  } catch (err) {
+    setStatus('passStatus', 'err', '❌ ' + err.message);
+  }
+}
+
+/* =====================================================================
+   تشغيل التطبيق حسب الدور
+   ===================================================================== */
+function openApp() {
+  $('loginView').classList.add('hidden');
+  $('appView').classList.remove('hidden');
+
+  const u = session.user;
+  $('userChip').innerHTML =
+    `<b>${esc(u.name)}</b> <span class="badge ${u.role === ROLE_MANAGER ? 'red' : u.role === ROLE_SUPER ? 'blue' : ''}">${esc(u.role)}</span><br>${esc(u.edu)}`;
+
+  const tabs = [];
+  if (u.role === ROLE_MANAGER) {
+    tabs.push(['visits', '🗂️ الزيارات'], ['guides', '👥 الموجّهون']);
+  } else if (u.role === ROLE_SUPER) {
+    /* المشرف موجّه كمان: يسجّل زياراته + يشوف زيارات إدارته */
+    tabs.push(['add', '➕ زيارة جديدة'], ['mine', '📄 زياراتي'], ['visits', '🗂️ زيارات الإدارة']);
+  } else {
+    tabs.push(['add', '➕ زيارة جديدة'], ['mine', '📄 زياراتي']);
+  }
+
+  $('tabs').innerHTML = tabs.map(([key, label]) =>
+    `<button data-tab="${key}" onclick="showTab('${key}')">${label}</button>`).join('');
+
+  /* المشرف ميشوفش فلتر الإدارة (بياناته محصورة أصلاً) */
+  $('eduFilterWrap').classList.toggle('hidden', u.role !== ROLE_MANAGER);
+
+  showTab(tabs[0][0]);
+}
+
+function showTab(key) {
+  activeTab = key;
+  document.querySelectorAll('.tabpane').forEach(p => p.classList.add('hidden'));
+  const pane = $('tab' + key.charAt(0).toUpperCase() + key.slice(1));
+  if (pane) pane.classList.remove('hidden');
+
+  document.querySelectorAll('#tabs button').forEach(b =>
+    b.classList.toggle('active', b.getAttribute('data-tab') === key));
+
+  if (key === 'add' || key === 'mine') loadMyVisits();
+  if (key === 'visits') loadAdminVisits();
+  if (key === 'guides') loadGuides();
+}
+
+/* =====================================================================
+   وضع الموجّه
+   ===================================================================== */
+async function loadMyVisits() {
+  try {
+    const data = await apiGet({ action: 'data', scope: 'mine' });
+    myVisits = data.visits || [];
+    renderMine();
+    refreshGuideState();
+  } catch (err) {
+    setStatus('sendStatus', 'err', '❌ ' + err.message);
+  }
+}
+
+function isDateTaken(dateStr) {
+  if (!dateStr) return false;
+  return myVisits.some(v => v.date === dateStr);
+}
+
+function refreshGuideState() {
+  const dateEl = $('date');
+  const dayBox = $('dayDisplay');
+  const btn = $('saveVisitBtn');
+  const msg = $('dateMsg');
+
+  if (!dateEl.value) {
+    dayBox.classList.remove('show');
+    if (btn) { btn.disabled = true; btn.textContent = '💾 حفظ وإرسال الزيارة'; }
+    setStatus(msg, '', '');
+    return;
+  }
+
+  dayBox.textContent = 'اليوم: ' + dayName(dateEl.value);
+  dayBox.classList.add('show');
+
+  if (isDateTaken(dateEl.value)) {
+    if (btn) { btn.disabled = true; btn.textContent = '🚫 مسجّل زيارة في هذا اليوم'; }
+    setStatus(msg, 'err', '⚠️ مسجّل زيارة بالفعل في هذا اليوم — مسموح زيارة واحدة كل يوم.');
+  } else {
+    if (btn) { btn.disabled = false; btn.textContent = '💾 حفظ وإرسال الزيارة'; }
+    setStatus(msg, 'ok', '✅ لا توجد زيارة مسجّلة في هذا اليوم');
+  }
+}
+
+function compressImage(file, maxWidth, quality) {
+  maxWidth = maxWidth || 1024; quality = quality || 0.7;
   return new Promise(resolve => {
     if (!file.type.startsWith('image/')) return resolve(null);
     const img = new Image();
     const reader = new FileReader();
     reader.onload = e => {
       img.onload = () => {
-        let { width, height } = img;
-        if (width > maxWidth) {
-          height = Math.round(height * maxWidth / width);
-          width = maxWidth;
-        }
+        let w = img.width, h = img.height;
+        if (w > maxWidth) { h = Math.round(h * maxWidth / w); w = maxWidth; }
         const canvas = document.createElement('canvas');
-        canvas.width = width; canvas.height = height;
-        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
         resolve(canvas.toDataURL('image/jpeg', quality));
       };
+      img.onerror = () => resolve(null);
       img.src = e.target.result;
     };
+    reader.onerror = () => resolve(null);
     reader.readAsDataURL(file);
   });
 }
 
-/* ================== إضافة زيارة ================== */
 async function addVisit() {
-  if (!guide) { alert('سجّل بياناتك أولاً'); return; }
-  const org = document.getElementById('org').value.trim();
-  const purpose = document.getElementById('purpose').value.trim();
+  const org = $('org').value.trim();
+  const purpose = $('purpose').value.trim();
+  const date = $('date').value;
+  const fileInput = $('files');
+  const btn = $('saveVisitBtn');
+
   if (!org) { alert('أدخل اسم المدرسة'); return; }
-
-  const fileInput = document.getElementById('files');
+  if (!date) { alert('اختر التاريخ'); return; }
+  if (isDateTaken(date)) { alert('⚠️ مسجّل زيارة بالفعل في هذا اليوم.'); return; }
   if (!fileInput.files || fileInput.files.length === 0) {
-    alert('⚠️ برجاء إرفاق تقرير الزيارة (صورة أو ملف PDF) قبل الحفظ.');
+    alert('⚠️ برجاء إرفاق تقرير الزيارة (صورة أو PDF).');
     return;
   }
 
-  const btn = event.target;
   btn.disabled = true; btn.textContent = '⏳ جاري الإرسال...';
-  const statusEl = document.getElementById('sendStatus');
-  statusEl.className = ''; statusEl.textContent = '';
+  setStatus('sendStatus', 'info', '⏳ جاري الإرسال...');
 
-  const fileList = Array.from(fileInput.files);
-  const attachments = [];
+  try {
+    const attachments = [];
+    for (const file of Array.from(fileInput.files)) {
+      if (file.type.startsWith('image/')) {
+        const data = await compressImage(file);
+        if (data) attachments.push({ name: file.name, type: 'image/jpeg', data });
+      } else {
+        const data = await new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = e => res(e.target.result);
+          r.onerror = () => rej(new Error('تعذر قراءة: ' + file.name));
+          r.readAsDataURL(file);
+        });
+        attachments.push({ name: file.name, type: file.type, data });
+      }
+    }
+    if (!attachments.length) throw new Error('لم يتم تجهيز أي مرفق');
 
-  for (const file of fileList) {
-    if (file.type.startsWith('image/')) {
-      const data = await compressImage(file);
-      if (data) attachments.push({ name: file.name, type: 'image/jpeg', data });
-    } else {
-      const data = await new Promise(res => {
-        const r = new FileReader();
-        r.onload = e => res(e.target.result);
-        r.readAsDataURL(file);
-      });
-      attachments.push({ name: file.name, type: file.type, data });
+    const visit = {
+      id: Date.now(),
+      org: org,
+      purpose: purpose,
+      date: date,
+      day: dayName(date),
+      attachments: attachments
+    };
+
+    setStatus('sendStatus', 'info', '⏳ جاري الإرسال والحفظ...');
+    const res = await apiCall({ action: 'addVisit', visit: visit }, 60000);
+
+    if (!res.ok) {
+      const msg = res.error === 'already_today'
+        ? 'مسجّل زيارة بالفعل في هذا اليوم — مسموح زيارة واحدة كل يوم.'
+        : (res.error || 'فشل الحفظ');
+      setStatus('sendStatus', 'err', '❌ ' + msg);
+      await loadMyVisits();
+      return;
+    }
+
+    setStatus('sendStatus', 'ok', '✅ تم حفظ الزيارة بنجاح');
+    $('org').value = ''; $('purpose').value = ''; $('files').value = '';
+    await loadMyVisits();
+  } catch (err) {
+    setStatus('sendStatus', 'err', '❌ ' + err.message);
+  } finally {
+    if (!isDateTaken($('date').value)) {
+      btn.disabled = false; btn.textContent = '💾 حفظ وإرسال الزيارة';
     }
   }
+}
 
-  const dateVal = document.getElementById('date').value;
-  const visit = {
-    id: Date.now(),
-    edu: guide.edu, name: guide.name, job: guide.job,
-    org, purpose,
-    date: dateVal,
-    day: getDayName(dateVal),
-    attachments
-  };
+function renderMine() {
+  const box = $('mineList');
+  if (!myVisits.length) { box.innerHTML = '<p class="empty">لا توجد زيارات مسجّلة</p>'; return; }
+  const today = todayIso();
+  box.innerHTML = myVisits.map(v => `
+    <div class="visit">
+      <h3>${esc(v.org)} <span class="badge ${v.date === today ? '' : 'gray'}">${esc(v.date)} ${v.day ? '— ' + esc(v.day) : ''}</span></h3>
+      ${v.purpose ? `<p><b>الغرض:</b> ${esc(v.purpose)}</p>` : ''}
+      <div class="files">
+        ${(v.attachments || []).map(a =>
+          `<a href="${esc(a.data)}" target="_blank" rel="noopener">📎 ${esc(a.name)}</a>`).join('')}
+      </div>
+    </div>`).join('');
+}
 
-  const apiUrl = (localStorage.getItem(LS_API) || HARDCODED_API);
-  
+/* =====================================================================
+   لوحة المدير / المشرف
+   ===================================================================== */
+async function loadAdminVisits() {
+  setStatus('fetchStatus', 'info', '⏳ جاري التحديث...');
   try {
-    statusEl.className = 'status info';
-    statusEl.textContent = '⏳ جاري الإرسال للسحابة...';
-    await fetch(apiUrl, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(visit)
-    });
-    saveLocal(visit);
-    statusEl.className = 'status ok';
-    statusEl.textContent = '✅ تم إرسال الزيارة بنجاح';
+    const data = await apiGet({ action: 'data' });
+    adminVisits = data.visits || [];
+    updateAdminStats();
+    renderAdminList();
+    setStatus('fetchStatus', 'ok', '✅ تم تحميل ' + adminVisits.length + ' زيارة');
   } catch (err) {
-    saveLocal(visit);
-    statusEl.className = 'status err';
-    statusEl.textContent = '⚠️ فشل الإرسال — حُفظت محلياً. حاول لاحقاً.';
-  }
-
-  clearForm();
-  btn.disabled = false; btn.textContent = '💾 حفظ وإرسال الزيارة';
-}
-
-function saveLocal(v) {
-  const arr = JSON.parse(localStorage.getItem(LOCAL_VISITS) || '[]');
-  arr.unshift(v);
-  localStorage.setItem(LOCAL_VISITS, JSON.stringify(arr));
-}
-
-function clearForm() {
-  ['org','purpose'].forEach(id => document.getElementById(id).value = '');
-  document.getElementById('files').value = '';
-}
-
-/* ================== لوحة المدير ================== */
-function openAdmin() {
-  document.getElementById('guideMode').classList.add('hidden');
-  document.getElementById('adminMode').classList.remove('hidden');
-  document.getElementById('adminBtn').textContent = '👤 وضع الموجّه';
-  document.getElementById('adminBtn').onclick = closeAdmin;
-  document.getElementById('apiUrl').value = localStorage.getItem(LS_API) || '';
-}
-
-function closeAdmin() {
-  document.getElementById('adminMode').classList.add('hidden');
-  document.getElementById('guideMode').classList.remove('hidden');
-  document.getElementById('adminBtn').textContent = '🔐 مدير';
-  document.getElementById('adminBtn').onclick = openAdmin;
-}
-
-function loginAdmin() {
-  const stored = localStorage.getItem(LS_ADMIN_PASS) || DEFAULT_ADMIN_PASS;
-  const input = document.getElementById('adminPass').value;
-  const status = document.getElementById('loginStatus');
-  if (input === stored) {
-    isAdmin = true;
-    document.getElementById('adminPanel').classList.remove('hidden');
-    status.className = 'status ok'; status.textContent = '✅ تم الدخول';
-    if (localStorage.getItem(LS_API) || HARDCODED_API) fetchVisits();
-  } else {
-    status.className = 'status err'; status.textContent = '❌ كلمة سر خاطئة';
-  }
-}
-
-function logoutAdmin() {
-  isAdmin = false;
-  document.getElementById('adminPanel').classList.add('hidden');
-  document.getElementById('adminPass').value = '';
-  document.getElementById('loginStatus').textContent = '';
-  document.getElementById('newAdminPass').value = '';
-  document.getElementById('passStatus').textContent = '';
-}
-
-function changeAdminPass() {
-  const newPass = document.getElementById('newAdminPass').value.trim();
-  const status = document.getElementById('passStatus');
-  if (newPass.length < 4) {
-    status.className = 'status err';
-    status.textContent = '❌ كلمة السر يجب أن تكون 4 أحرف على الأقل';
-    return;
-  }
-  localStorage.setItem(LS_ADMIN_PASS, newPass);
-  status.className = 'status ok';
-  status.textContent = '✅ تم تحديث كلمة السر بنجاح';
-  document.getElementById('newAdminPass').value = '';
-}
-
-function saveApiUrl() {
-  const url = document.getElementById('apiUrl').value.trim();
-  if (!url.startsWith('https://script.google.com')) { alert('رابط غير صالح'); return; }
-  localStorage.setItem(LS_API, url);
-  alert('✅ تم حفظ الرابط');
-}
-
-async function fetchVisits() {
-  const apiUrl = (localStorage.getItem(LS_API) || HARDCODED_API);
-  const status = document.getElementById('fetchStatus');
-  status.className = 'status info'; status.textContent = '⏳ جاري التحديث...';
-  try {
-    const res = await fetch(apiUrl + '?t=' + Date.now());
-    const data = await res.json();
-    if (data.ok) {
-      adminVisits = data.visits || [];
-      renderAdminList();
-      updateAdminStats();
-      status.className = 'status ok';
-      status.textContent = '✅ تم تحميل ' + adminVisits.length + ' زيارة';
-    } else {
-      throw new Error(data.error || 'خطأ');
-    }
-  } catch (err) {
-    status.className = 'status err';
-    status.textContent = '❌ فشل التحميل: ' + err.message;
+    setStatus('fetchStatus', 'err', '❌ ' + err.message);
   }
 }
 
 function updateAdminStats() {
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
-  const month = today.slice(0,7);
-  
-  document.getElementById('aTotal').textContent = adminVisits.length;
-  document.getElementById('aMonth').textContent = adminVisits.filter(v => v.date && v.date.startsWith(month)).length;
-  document.getElementById('aToday').textContent = adminVisits.filter(v => v.date === today).length;
-  document.getElementById('aGuides').textContent = new Set(adminVisits.map(v => v.name)).size;
-  document.getElementById('aSchools').textContent = new Set(adminVisits.map(v => v.org)).size;
+  const today = todayIso();
+  const month = today.slice(0, 7);
 
-  const edus = [...new Set(adminVisits.map(v => v.edu).filter(Boolean))];
-  const sel = document.getElementById('filterEdu');
+  $('aTotal').textContent = adminVisits.length;
+  $('aMonth').textContent = adminVisits.filter(v => v.date && v.date.startsWith(month)).length;
+  $('aToday').textContent = adminVisits.filter(v => v.date === today).length;
+  $('aGuides').textContent = new Set(adminVisits.map(v => v.name).filter(Boolean)).size;
+  $('aSchools').textContent = new Set(adminVisits.map(v => v.org).filter(Boolean)).size;
+
+  const sel = $('filterEdu');
   const current = sel.value;
-  sel.innerHTML = '<option value="">الكل</option>' + edus.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('');
+  const edus = [...new Set(adminVisits.map(v => v.edu).filter(Boolean))];
+  sel.innerHTML = '<option value="">الكل</option>' +
+    edus.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('');
   sel.value = current;
 }
 
-function getAdminFiltered() {
-  const q = document.getElementById('searchBox').value.trim().toLowerCase();
-  const from = document.getElementById('filterFrom').value;
-  const to = document.getElementById('filterTo').value;
-  const edu = document.getElementById('filterEdu').value;
+function getFiltered() {
+  const q = $('searchBox').value.trim().toLowerCase();
+  const from = $('filterFrom').value;
+  const to = $('filterTo').value;
+  const edu = $('filterEdu').value;
+
   return adminVisits.filter(v => {
-    const hay = `${v.name} ${v.org} ${v.purpose}`.toLowerCase();
+    const hay = `${v.name} ${v.org} ${v.purpose} ${v.job}`.toLowerCase();
     if (q && !hay.includes(q)) return false;
     if (from && v.date < from) return false;
     if (to && v.date > to) return false;
@@ -473,77 +673,219 @@ function getAdminFiltered() {
 }
 
 function renderAdminList() {
-  const filtered = getAdminFiltered();
-  const list = document.getElementById('adminList');
-  if (filtered.length === 0) {
-    list.innerHTML = '<p class="empty">لا توجد زيارات</p>';
-    return;
-  }
-  list.innerHTML = filtered.map(v => `
+  const filtered = getFiltered();
+  const box = $('adminList');
+  const isManager = session.user.role === ROLE_MANAGER;
+
+  if (!filtered.length) { box.innerHTML = '<p class="empty">لا توجد زيارات</p>'; return; }
+
+  box.innerHTML = filtered.map(v => `
     <div class="visit">
-      <h3>${esc(v.org)} <span class="badge">${v.date || '-'} ${v.day ? '— '+v.day : ''}</span></h3>
+      <h3>${esc(v.org)} <span class="badge">${esc(v.date || '-')} ${v.day ? '— ' + esc(v.day) : ''}</span></h3>
       <p><b>الإدارة:</b> ${esc(v.edu)}</p>
       <p><b>الموجّه:</b> ${esc(v.name)} — ${esc(v.job)}</p>
       <p><b>نوع الزيارة:</b> ${esc(v.purpose)}</p>
       <div class="files">
-        ${(v.attachments||[]).map(a => a.isLink
-          ? `<a href="${a.data}" target="_blank">📎 ${esc(a.name)}</a>`
-          : (a.type.startsWith('image/')
-              ? `<a href="${a.data}" target="_blank"><img src="${a.data}"></a>`
-              : `<a href="${a.data}" download="${esc(a.name)}" target="_blank">📄 ${esc(a.name)}</a>`)
-        ).join('')}
+        ${(v.attachments || []).map(a =>
+          `<a href="${esc(a.data)}" target="_blank" rel="noopener">📎 ${esc(a.name)}</a>`).join('')}
       </div>
-      <div class="actions" style="margin-top: 10px;">
-        <button class="danger" onclick="deleteVisitAdmin('${v.id}')">🗑️ حذف الزيارة نهائياً</button>
-      </div>
-    </div>
-  `).join('');
+      ${isManager ? `<div class="actions">
+        <button class="danger small" onclick="deleteVisit('${esc(v.id)}')">🗑️ حذف نهائي</button>
+      </div>` : ''}
+    </div>`).join('');
 }
 
 function resetAdminFilters() {
-  document.getElementById('searchBox').value = '';
-  document.getElementById('filterFrom').value = '';
-  document.getElementById('filterTo').value = '';
-  document.getElementById('filterEdu').value = '';
+  $('searchBox').value = '';
+  $('filterFrom').value = '';
+  $('filterTo').value = '';
+  $('filterEdu').value = '';
   renderAdminList();
 }
 
-/* ================== دالة الحذف للمدير (تم تعديلها) ================== */
-async function deleteVisitAdmin(id) {
-  if (!confirm('⚠️ هل أنت متأكد من حذف هذه الزيارة نهائياً؟ سيتم حذفها من جوجل شيت.')) return;
-  
-  const apiUrl = (localStorage.getItem(LS_API) || HARDCODED_API);
-  
+async function deleteVisit(id) {
+  if (!confirm('⚠️ حذف الزيارة نهائياً من جوجل شيت ومن الدرايف؟')) return;
+
   try {
-    // إرسال الطلب بالطريقة الصحيحة (عشان السكربت يفهم إنه حذف)
-    await fetch(apiUrl, { 
-      method: 'POST', 
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ deleteId: id }) 
-    });
-    
-    // مسحها من القائمة الحالية
-    adminVisits = adminVisits.filter(v => String(v.id) !== String(id));
-    renderAdminList();
-    updateAdminStats();
-    
-    // مسحها من الذاكرة المحلية
-    let localVisits = JSON.parse(localStorage.getItem(LOCAL_VISITS) || '[]');
-    localVisits = localVisits.filter(v => String(v.id) !== String(id));
-    localStorage.setItem(LOCAL_VISITS, JSON.stringify(localVisits));
-    
-    alert('✅ تم إرسال طلب الحذف بنجاح');
+    const res = await apiCall({ action: 'deleteVisit', id: id }, 60000);
+    if (!res.ok) throw new Error(res.error || 'فشل الحذف');
+
+    await loadAdminVisits();
+    alert('✅ تم حذف الزيارة');
   } catch (err) {
-    alert('❌ حدث خطأ أثناء الحذف: ' + err.message);
+    alert('❌ ' + err.message);
   }
 }
 
-/* ================== أدوات ================== */
-function esc(s){ return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+/* =====================================================================
+   إدارة الموجّهين (مدير فقط)
+   ===================================================================== */
+async function loadGuides() {
+  setStatus('guidesStatus', 'info', '⏳ جاري تحميل القائمة...');
+  try {
+    const data = await apiGet({ action: 'guides' });
+    guidesList = data.guides || [];
+    renderGuides();
+    setStatus('guidesStatus', 'ok', '✅ ' + guidesList.length + ' مستخدم');
+  } catch (err) {
+    setStatus('guidesStatus', 'err', '❌ ' + err.message);
+  }
+}
 
-/* ================== بدء ================== */
-refreshGuideUI();
+function renderGuides() {
+  const q = $('guideSearch').value.trim().toLowerCase();
+  const rows = guidesList.filter(g =>
+    !q || String(g.name).toLowerCase().includes(q) || String(g.nationalId).includes(q));
+
+  const body = $('guidesBody');
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="6" class="empty">لا يوجد مستخدمون</td></tr>';
+    return;
+  }
+
+  body.innerHTML = rows.map(g => `
+    <tr>
+      <td>${esc(g.name)}${g.job ? `<br><span style="font-size:11px;color:#777;">${esc(g.job)}</span>` : ''}</td>
+      <td style="direction:ltr;text-align:right;">${esc(g.nationalId)}</td>
+      <td>${esc(g.edu)}</td>
+      <td><span class="badge ${g.role === ROLE_MANAGER ? 'red' : g.role === ROLE_SUPER ? 'blue' : 'gray'}">${esc(g.role)}</span></td>
+      <td>${g.active ? '<span class="badge">مفعّل</span>' : '<span class="badge gray">موقوف</span>'}</td>
+      <td>
+        <div class="actions" style="margin:0;">
+          <button class="secondary small" onclick="editGuide('${esc(g.nationalId)}')">✏️</button>
+          <button class="small ${g.active ? 'danger' : ''}" onclick="toggleGuide('${esc(g.nationalId)}', ${g.active ? 'false' : 'true'})">${g.active ? '⏸️' : '▶️'}</button>
+          <button class="danger small" onclick="removeGuide('${esc(g.nationalId)}')">🗑️</button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function editGuide(nationalId) {
+  const g = guidesList.find(x => x.nationalId === nationalId);
+  if (!g) return;
+  $('gId').value = g.nationalId;
+  $('gId').disabled = true;
+  $('gName').value = g.name;
+  $('gJob').value = g.job || '';
+  $('gEdu').value = EDUS.find(e => norm(e) === norm(g.edu)) || g.edu;
+  $('gRole').value = g.role;
+  $('gPass').value = '';
+  $('gPass').placeholder = 'اتركها فاضية لعدم التغيير';
+  $('guideFormTitle').textContent = '✏️ تعديل بيانات: ' + g.name;
+  $('gSaveBtn').textContent = '💾 حفظ التعديل';
+  $('gCancelBtn').classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetGuideForm() {
+  $('gId').value = ''; $('gId').disabled = false;
+  $('gName').value = ''; $('gJob').value = '';
+  $('gEdu').value = EDUS[0];
+  $('gRole').value = ROLE_GUIDE;
+  $('gPass').value = '';
+  $('gPass').placeholder = '6 أحرف على الأقل';
+  $('guideFormTitle').textContent = '👤 إضافة موجّه / مشرف';
+  $('gSaveBtn').textContent = '💾 حفظ';
+  $('gCancelBtn').classList.add('hidden');
+  setStatus('guidesStatus', '', '');
+}
+
+async function saveGuide() {
+  const isEdit = $('gId').disabled;
+  const guide = {
+    nationalId: $('gId').value.trim(),
+    name: $('gName').value.trim(),
+    job: $('gJob').value.trim(),
+    edu: $('gEdu').value,
+    role: $('gRole').value,
+    password: $('gPass').value
+  };
+
+  if (!/^\d{14}$/.test(guide.nationalId)) { setStatus('guidesStatus', 'err', '❌ الرقم القومي يجب أن يكون 14 رقماً'); return; }
+  if (!guide.name) { setStatus('guidesStatus', 'err', '❌ الاسم مطلوب'); return; }
+  if (!isEdit && guide.password.length < 6) { setStatus('guidesStatus', 'err', '❌ لازم تحدد كلمة سر (6 أحرف على الأقل) للمستخدم الجديد'); return; }
+  if (guide.password && guide.password.length < 6) { setStatus('guidesStatus', 'err', '❌ كلمة السر 6 أحرف على الأقل'); return; }
+
+  const btn = $('gSaveBtn');
+  btn.disabled = true;
+  setStatus('guidesStatus', 'info', '⏳ جاري الحفظ...');
+
+  try {
+    const res = await apiCall({ action: 'saveGuide', guide: guide });
+
+    if (!res.ok) {
+      setStatus('guidesStatus', 'err', '❌ ' + (res.error || 'فشل الحفظ'));
+      return;
+    }
+
+    setStatus('guidesStatus', 'ok', '✅ تم الحفظ');
+    resetGuideForm();
+    await loadGuides();
+  } catch (err) {
+    setStatus('guidesStatus', 'err', '❌ ' + err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function toggleGuide(nationalId, active) {
+  const g = guidesList.find(x => x.nationalId === nationalId);
+  if (!g) return;
+  if (!confirm((active ? 'تفعيل' : 'إيقاف') + ' حساب ' + g.name + '؟')) return;
+
+  try {
+    const res = await apiCall({ action: 'setGuideActive', nationalId: nationalId, active: active });
+    if (!res.ok) throw new Error(res.error || 'فشل التحديث');
+    await loadGuides();
+    setStatus('guidesStatus', 'ok', '✅ تم التحديث');
+  } catch (err) {
+    setStatus('guidesStatus', 'err', '❌ ' + err.message);
+  }
+}
+
+async function removeGuide(nationalId) {
+  const g = guidesList.find(x => x.nationalId === nationalId);
+  if (!g) return;
+  if (!confirm('⚠️ حذف المستخدم ' + g.name + ' نهائياً؟ (زياراته المسجلة ستبقى في الشيت)')) return;
+
+  try {
+    const res = await apiCall({ action: 'removeGuide', nationalId: nationalId });
+    if (!res.ok) throw new Error(res.error || 'فشل الحذف');
+    await loadGuides();
+    setStatus('guidesStatus', 'ok', '✅ تم الحذف');
+  } catch (err) {
+    setStatus('guidesStatus', 'err', '❌ ' + err.message);
+  }
+}
+
+/* =====================================================================
+   البدء
+   ===================================================================== */
+async function boot() {
+  initLogin();
+
+  /* إعدادات التاريخ الافتراضية */
+  const dateEl = $('date');
+  dateEl.value = todayIso();
+  dateEl.setAttribute('max', todayIso());
+
+  const saved = localStorage.getItem(LS_SESSION);
+  if (saved) {
+    try {
+      session = JSON.parse(saved);
+      const data = await apiGet({ action: 'me' });
+      session.user = data.user;
+      localStorage.setItem(LS_SESSION, JSON.stringify(session));
+      openApp();
+      return;
+    } catch (_) {
+      localStorage.removeItem(LS_SESSION);
+      session = null;
+    }
+  }
+}
+
+boot();
 </script>
 </body>
 </html>
