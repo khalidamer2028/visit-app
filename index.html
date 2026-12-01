@@ -84,6 +84,10 @@
 
     <button id="loginBtn" onclick="doLogin()">دخول</button>
     <div id="loginStatus"></div>
+
+    <p class="subtitle" style="margin-top:10px;">
+      أول مرة تدخل؟ اكتب كلمة السر اللي تختارها في الخانة فوق وهي هتتحفظ لحسابك.
+    </p>
   </div>
 
   <p class="subtitle" style="margin-top:10px;">لو رقمك غير مسجّل، راجع إدارة التربية النفسية</p>
@@ -96,7 +100,7 @@
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
       <span class="userchip" id="userChip">—</span>
       <button class="secondary" onclick="togglePassCard()">🔑 كلمة السر</button>
-      <button class="secondary" onclick="logout()">🚪 خروج</button>
+      <button class="secondary" onclick="logout()">🚪 خروج / تبديل الحساب</button>
     </div>
   </div>
 
@@ -224,7 +228,8 @@
       <label>كلمة السر</label>
       <input type="password" id="gPass" autocomplete="new-password" placeholder="6 أحرف على الأقل">
       <div id="gPassHint" style="font-size:12px;color:#777;margin-top:4px;">
-        للمستخدم الجديد: كلمة سر مؤقتة بلّغها له. عند التعديل: اتركها فاضية لعدم التغيير، أو اكتب كلمة جديدة لإعادة تعيينها.
+        للمستخدم الجديد: تقدر تسيبها فاضية، والموجّه هيختار كلمة السر بنفسه أول دخول (وهتظهر هنا وفي الشيت بعد كده)، أو اكتب له كلمة سر مؤقتة.
+        عند التعديل: اتركها فاضية لعدم التغيير، أو اكتب كلمة جديدة لإعادة تعيينها.
       </div>
 
       <button id="gSaveBtn" onclick="saveGuide()">💾 حفظ</button>
@@ -238,7 +243,7 @@
       <div class="scroll" style="margin-top:10px;">
         <table class="table">
           <thead>
-            <tr><th>الاسم</th><th>الرقم القومي</th><th>الإدارة</th><th>الدور</th><th>الحالة</th><th>إجراءات</th></tr>
+            <tr><th>الاسم</th><th>الرقم القومي</th><th>الإدارة</th><th>الدور</th><th>الحالة</th><th>كلمة السر</th><th>إجراءات</th></tr>
           </thead>
           <tbody id="guidesBody"></tbody>
         </table>
@@ -252,7 +257,7 @@
 /* =====================================================================
    إعدادات
    ===================================================================== */
-const API = 'https://script.google.com/macros/s/AKfycbwniqz5wXsLywbLM9LaXpl6OpnnM0MB8iZtms5ykHflDIYcmtSO4i0yGzp2xaaYl4hkSQ/exec';
+const API = 'https://script.google.com/macros/s/AKfycbzw2U2BtyzVXf1hrHZ1nUYDM68LFy19lZQskVQoNcdkIi27pfmm0EaCKRu4pjxedN5usw/exec';
 const LS_SESSION = 'visits_session_v2';
 
 const EDUS = ['المديرية','شرق طنطا','غرب طنطا','شرق المحلة','غرب المحلة','زفتى',
@@ -739,7 +744,7 @@ function renderGuides() {
 
   const body = $('guidesBody');
   if (!rows.length) {
-    body.innerHTML = '<tr><td colspan="6" class="empty">لا يوجد مستخدمون</td></tr>';
+    body.innerHTML = '<tr><td colspan="7" class="empty">لا يوجد مستخدمون</td></tr>';
     return;
   }
 
@@ -750,6 +755,7 @@ function renderGuides() {
       <td>${esc(g.edu)}</td>
       <td><span class="badge ${g.role === ROLE_MANAGER ? 'red' : g.role === ROLE_SUPER ? 'blue' : 'gray'}">${esc(g.role)}</span></td>
       <td>${g.active ? '<span class="badge">مفعّل</span>' : '<span class="badge gray">موقوف</span>'}</td>
+      <td style="direction:ltr;text-align:left;font-family:monospace;white-space:nowrap;">${g.password ? esc(g.password) : '<span style="color:#999;font-family:Segoe UI,Tahoma,sans-serif;">لم يحددها بعد</span>'}</td>
       <td>
         <div class="actions" style="margin:0;">
           <button class="secondary small" onclick="editGuide('${esc(g.nationalId)}')">✏️</button>
@@ -791,7 +797,6 @@ function resetGuideForm() {
 }
 
 async function saveGuide() {
-  const isEdit = $('gId').disabled;
   const guide = {
     nationalId: $('gId').value.trim(),
     name: $('gName').value.trim(),
@@ -803,7 +808,6 @@ async function saveGuide() {
 
   if (!/^\d{14}$/.test(guide.nationalId)) { setStatus('guidesStatus', 'err', '❌ الرقم القومي يجب أن يكون 14 رقماً'); return; }
   if (!guide.name) { setStatus('guidesStatus', 'err', '❌ الاسم مطلوب'); return; }
-  if (!isEdit && guide.password.length < 6) { setStatus('guidesStatus', 'err', '❌ لازم تحدد كلمة سر (6 أحرف على الأقل) للمستخدم الجديد'); return; }
   if (guide.password && guide.password.length < 6) { setStatus('guidesStatus', 'err', '❌ كلمة السر 6 أحرف على الأقل'); return; }
 
   const btn = $('gSaveBtn');
