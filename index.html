@@ -389,7 +389,7 @@
   .welcome-card h2 { margin: 0 0 7px; color: #1d6548; font-size: 21px; font-weight: 800; }
   .welcome-card p { margin: 0; color: #607568; font-size: 14px; line-height: 1.8; }
   .welcome-countdown { height: 5px; margin-top: 20px; overflow: hidden; background: #e4eddf; border-radius: 99px; direction: rtl; }
-  .welcome-countdown span { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, #e7a23b, #58a96b); transform-origin: right; animation: welcomeCountdown 20s linear forwards; }
+  .welcome-countdown span { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, #e7a23b, #58a96b); transform-origin: right; animation: welcomeCountdown 10s linear forwards; }
   @keyframes welcomeCountdown { to { transform: scaleX(0); } }
   @keyframes welcomeIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
@@ -556,8 +556,8 @@
       <div class="day-display" id="dayDisplay"></div>
       <div id="dateMsg"></div>
       <label>تقرير الزيارة (صورة أو PDF) <span style="color:#c0392b;">*إجباري</span></label>
-  <input type="file" id="files" accept="image/jpeg,image/png,application/pdf" multiple>
-      <p class="hint">الحد الأقصى لحجم الملف: 10 ميجا.</p>
+  <input type="file" id="files" accept="image/jpeg,image/png,application/pdf" multiple onchange="validateAttachmentSelection(this, 'sendStatus')">
+      <p class="hint">حتى 3 مرفقات لكل زيارة، بحد أقصى 10 ميجا للملف الواحد.</p>
       <button id="saveVisitBtn" onclick="addVisit()">💾 حفظ وإرسال الزيارة</button>
       <div id="sendStatus"></div>
     </div>
@@ -656,8 +656,8 @@
     <label>المرفقات الحالية</label>
     <div class="files" id="editCurrentFiles"></div>
     <label>استبدال المرفق (اختياري)</label>
-    <input type="file" id="editFiles" accept="image/jpeg,image/png,application/pdf" multiple>
-    <p class="hint">إذا لم تختر ملفاً جديداً، تبقى المرفقات الحالية. عند اختيار ملفات جديدة، تُستبدل بها بعد نجاح الحفظ. الحد الأقصى لكل ملف: 10 ميجا.</p>
+    <input type="file" id="editFiles" accept="image/jpeg,image/png,application/pdf" multiple onchange="validateAttachmentSelection(this, 'editStatus')">
+    <p class="hint">إذا لم تختر ملفًا جديدًا تبقى المرفقات الحالية. عند الاستبدال يمكنك اختيار حتى 3 مرفقات، بحد أقصى 10 ميجا للملف الواحد.</p>
     <button id="saveEditBtn" onclick="saveVisitEdit()">💾 حفظ التعديلات</button>
     <button class="secondary" onclick="closeEditVisit()">إلغاء</button>
     <div id="editStatus"></div>
@@ -676,7 +676,7 @@
 </div>
 
 <script>
-const API = 'https://script.google.com/macros/s/AKfycbwc6DKAhGbLMYxlCMXYqd5OczPOxsr2OYxZeHc3pnjblqno8dtWtgRsDzghwGGTNc0Jow/exec';
+const API = 'https://script.google.com/macros/s/AKfycbzmy9SRo8eFyNatamWupkHMLcbcJaZpZKxpO-vhfxYANry5BaK5LXrO9HQIjxDf4C55Ww/exec';
 const LS_SESSION = 'visits_session_v2';
 const LS_ACTIVITY = 'visits_last_activity_v1';
 const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
@@ -684,6 +684,8 @@ const IDLE_WARNING_MS = 60 * 1000;
 const EDUS = ['المديرية','شرق طنطا','غرب طنطا','شرق المحلة','غرب المحلة','زفتى','السنطة','كفرالزيات','سمنود','قطور','بسيون'];
 const ROLE_GUIDE = 'موجه', ROLE_SUPER = 'مشرف', ROLE_MANAGER = 'مدير';
 const MAX_FILE_MB = 10;
+const MAX_ATTACHMENTS = 3;
+const WELCOME_DURATION_MS = 10 * 1000;
 let session = null, myVisits = [], adminVisits = [], guidesList = [], activeTab = '', editingVisit = null;
 let lastActivityAt = 0, lastActivityWriteAt = 0, idleWarningTimer = null, idleLogoutTimer = null;
 let welcomeTimer = null;
@@ -694,6 +696,15 @@ function todayIso() { return new Date().toLocaleDateString('en-CA', { timeZone: 
 function dayName(dateStr) { if (!dateStr) return ''; const days = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت']; return days[new Date(dateStr + 'T12:00:00').getDay()] || ''; }
 function norm(s) { return String(s == null ? '' : s).replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, '').trim(); }
 function displayFileName(name) { const n = String(name || '').trim(); if (!n) return 'المرفق'; if (n === 'التقرير' || n === 'المرفق' || /^(التقرير|المرفق) \d+$/.test(n)) return n; return /\.pdf$/i.test(n) ? 'التقرير' : 'المرفق'; }
+
+function validateAttachmentSelection(input, statusId) {
+  if (input.files && input.files.length > MAX_ATTACHMENTS) {
+    setStatus(statusId, 'err', `❌ الحد الأقصى ${MAX_ATTACHMENTS} مرفقات لكل زيارة.`);
+    return false;
+  }
+  setStatus(statusId, '', '');
+  return true;
+}
 
 function scheduleIdleTimers() {
   clearTimeout(idleWarningTimer);
@@ -924,7 +935,7 @@ function openApp(showWelcome = false) {
     progress.style.animation = 'none';
     void progress.offsetWidth;
     progress.style.animation = '';
-    welcomeTimer = setTimeout(closeWelcome, 20000);
+    welcomeTimer = setTimeout(closeWelcome, WELCOME_DURATION_MS);
   }
   const roleCls = u.role === ROLE_MANAGER ? 'red' : u.role === ROLE_SUPER ? 'blue' : '';
   const initial = String(u.name || '').trim().charAt(0) || '👤';
@@ -1075,6 +1086,10 @@ async function addVisit() {
   }
 
   const files = Array.from(fileInput.files);
+  if (files.length > MAX_ATTACHMENTS) {
+    setStatus('sendStatus', 'err', `❌ الحد الأقصى ${MAX_ATTACHMENTS} مرفقات لكل زيارة.`);
+    return;
+  }
   for (const f of files) {
     if (f.size > MAX_FILE_MB * 1024 * 1024 && !f.type.startsWith('image/')) {
       alert(`الملف "${f.name}" أكبر من ${MAX_FILE_MB} ميجا`);
@@ -1171,6 +1186,10 @@ async function saveVisitEdit() {
   if (!hasCurrentFiles && !(fileInput.files && fileInput.files.length)) { setStatus('editStatus', 'err', '⚠️ برجاء إرفاق تقرير الزيارة.'); return; }
 
   const files = Array.from(fileInput.files || []);
+  if (files.length > MAX_ATTACHMENTS) {
+    setStatus('editStatus', 'err', `❌ الحد الأقصى ${MAX_ATTACHMENTS} مرفقات جديدة لكل زيارة.`);
+    return;
+  }
   for (const f of files) {
     if (f.size > MAX_FILE_MB * 1024 * 1024 && !f.type.startsWith('image/')) {
       setStatus('editStatus', 'err', `❌ الملف "${f.name}" أكبر من ${MAX_FILE_MB} ميجا`);
