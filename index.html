@@ -1115,7 +1115,7 @@ function renderMine() {
       ${v.purpose ? `<p><b>الغرض:</b> ${esc(v.purpose)}</p>` : ''}
       <div class="actions">
         ${(v.attachments || []).map(a =>
-          `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📎 ${esc(displayFileName(a.name))}</button>`).join('')}
+          `<button class="view-file" onclick="window.open('https://drive.google.com/uc?export=view&id=${esc(a.fileId)}','_blank')">📎 ${esc(displayFileName(a.name))}</button>`).join('')}
         <button class="secondary small" data-id="${esc(v.id)}" onclick="openEditVisit(this.dataset.id)">✏️ تعديل الزيارة</button>
       </div>
     </div>`).join('');
@@ -1135,7 +1135,7 @@ function openEditVisit(id) {
 
   $('editCurrentFiles').innerHTML = (v.attachments || []).length
     ? (v.attachments || []).map(a =>
-        `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📎 ${esc(displayFileName(a.name))}</button>`).join('')
+        `<button class="view-file" onclick="window.open('https://drive.google.com/uc?export=view&id=${esc(a.fileId)}','_blank')">📎 ${esc(displayFileName(a.name))}</button>`).join('')
     : '<span class="hint">لا يوجد مرفق حالي</span>';
 
   setStatus('editStatus', '', '');
@@ -1294,7 +1294,7 @@ function renderAdminList() {
       <p><b>نوع الزيارة:</b> ${esc(v.purpose)}</p>
       <div class="actions">
         ${(v.attachments || []).map(a =>
-          `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📎 ${esc(displayFileName(a.name))}</button>`).join('')}
+          `<button class="view-file" onclick="window.open('https://drive.google.com/uc?export=view&id=${esc(a.fileId)}','_blank')">📎 ${esc(displayFileName(a.name))}</button>`).join('')}
         ${isManager ? `<button class="danger small" onclick="deleteVisit('${esc(v.id)}')">🗑️ حذف نهائي</button>` : ''}
       </div>
     </div>`).join('');
