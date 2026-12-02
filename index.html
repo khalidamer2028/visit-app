@@ -298,10 +298,6 @@
     font-size: 16px;
   }
   .modal-close:hover { background: #e9f3f1; color: var(--brand); }
-  .image-viewer { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.92); display: flex; align-items: center; justify-content: center; padding: 12px; }
-  .image-viewer img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; touch-action: pinch-zoom; }
-  .image-viewer.zoomed img { max-width: none; max-height: none; width: auto; height: auto; transform: scale(1.8); }
-  .image-viewer-close { position: absolute; top: 12px; right: 12px; z-index: 1; width: 42px; height: 42px; border-radius: 50%; background: #fff; color: #111; }
   .hint { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.6; }
 
   .day-display { display: none; margin-top: 8px; padding: 10px; background: var(--brand-soft); border-radius: 10px; text-align: center; font-weight: 600; color: var(--brand); font-size: 13px; }
@@ -626,11 +622,6 @@
   </div>
 </div>
 
-<div id="imageViewer" class="image-viewer hidden" onclick="closeImageViewer(event)" aria-label="عارض الصورة">
-  <button type="button" class="image-viewer-close" onclick="closeImageViewer()" aria-label="إغلاق">✕</button>
-  <img id="imageViewerImage" alt="المرفق" ondblclick="this.parentElement.classList.toggle('zoomed')">
-</div>
-
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbwoLb9oKYiNcrNQWYcdATUVFisFktKkeIlYOi_flR5c2DH8IoHHvHgthEoIKCDX5jsYpA/exec';
 const LS_SESSION = 'visits_session_v2';
@@ -921,22 +912,12 @@ async function uploadAttachment(file) {
 
 function openAttachment(button) {
   const url = button.dataset.url || '';
-  const type = button.dataset.type || '';
-  if (type.startsWith('image/')) {
-    const fileId = button.dataset.fileId || '';
-    $('imageViewerImage').src = fileId ? ('https://drive.google.com/uc?export=view&id=' + encodeURIComponent(fileId)) : url;
-    $('imageViewer').classList.remove('hidden', 'zoomed');
-    document.body.style.overflow = 'hidden';
-  } else {
-    window.open(url, '_blank', 'noopener');
-  }
+  if (url) window.open(url, '_blank', 'noopener');
 }
 
-function closeImageViewer(event) {
-  if (event && event.target !== $('imageViewer') && event.target !== $('imageViewerImage')) return;
-  $('imageViewer').classList.add('hidden', 'zoomed');
-  $('imageViewerImage').src = '';
-  document.body.style.overflow = '';
+function attachmentControl(a) {
+  const url = esc(a.data || ''), type = esc(a.type || ''), fileId = esc(a.fileId || '');
+  return `<button class="view-file" data-url="${url}" data-type="${type}" data-file-id="${fileId}" onclick="openAttachment(this)">📎 ${esc(displayFileName(a.name))}</button>`;
 }
 
 async function addVisit() {
@@ -998,7 +979,7 @@ function renderMine() {
       <h3>${esc(v.org)} <span class="badge ${v.date === today ? '' : 'gray'}">${esc(v.date)} ${v.day ? '— ' + esc(v.day) : ''}</span></h3>
       ${v.purpose ? `<p><b>الغرض:</b> ${esc(v.purpose)}</p>` : ''}
       <div class="actions">
-        ${(v.attachments || []).map(a => `<button class="view-file" data-url="${esc(a.data)}" data-type="${esc(a.type)}" data-file-id="${esc(a.fileId || '')}" onclick="openAttachment(this)">📎 ${esc(displayFileName(a.name))}</button>`).join('')}
+        ${(v.attachments || []).map(attachmentControl).join('')}
         <button class="secondary small" data-id="${esc(v.id)}" onclick="openEditVisit(this.dataset.id)">✏️ تعديل الزيارة</button>
       </div>
     </div>`).join('');
@@ -1015,7 +996,7 @@ function openEditVisit(id) {
   $('editFiles').value = '';
   updateEditDay();
   $('editCurrentFiles').innerHTML = (v.attachments || []).length
-    ? (v.attachments || []).map(a => `<button class="view-file" data-url="${esc(a.data)}" data-type="${esc(a.type)}" data-file-id="${esc(a.fileId || '')}" onclick="openAttachment(this)">📎 ${esc(displayFileName(a.name))}</button>`).join('')
+    ? (v.attachments || []).map(attachmentControl).join('')
     : '<span class="hint">لا يوجد مرفق حالي</span>';
   setStatus('editStatus', '', '');
   $('editVisitModal').classList.remove('hidden');
@@ -1129,7 +1110,7 @@ function renderAdminList() {
       <p><b>الموجّه:</b> ${esc(v.name)} — ${esc(v.job)}</p>
       <p><b>نوع الزيارة:</b> ${esc(v.purpose)}</p>
       <div class="actions">
-        ${(v.attachments || []).map(a => `<button class="view-file" data-url="${esc(a.data)}" data-type="${esc(a.type)}" data-file-id="${esc(a.fileId || '')}" onclick="openAttachment(this)">📎 ${esc(displayFileName(a.name))}</button>`).join('')}
+        ${(v.attachments || []).map(attachmentControl).join('')}
         ${isManager ? `<button class="danger small" onclick="deleteVisit('${esc(v.id)}')">🗑️ حذف نهائي</button>` : ''}
       </div>
     </div>`).join('');
