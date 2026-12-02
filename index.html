@@ -373,22 +373,25 @@
     font-size: 18px;
     box-shadow: 0 3px 8px rgba(15, 118, 110, .22);
   }
-  .userchip .uinfo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .userchip .uinfo { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
   .userchip .uline1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--ink); font-weight: 700; line-height: 1.2; }
-  .userchip .uline2 { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); line-height: 1.2; margin-top: 2px; }
-  .userchip .uline2 span { display: inline-flex; align-items: center; }
-  .userchip .uline2 span:not(:last-child)::after { content: "•"; margin: 0 4px; color: #cbd5e1; }
+  .userchip .edu-badge { background: #e8f1df; color: #55733a; border: 1px solid #d6e3c4; }
 
   .status { font-size: 12px; text-align: center; padding: 8px 10px; border-radius: 10px; margin-top: 8px; line-height: 1.6; }
   .status.ok { background: #e8f7ee; color: #166534; }
   .status.err { background: #fdecec; color: #b91c1c; }
   .status.info { background: #e8f2fd; color: #1d4ed8; }
-  .welcome-toast { display: none; align-items: center; gap: 11px; margin: 0 0 12px; padding: 12px 15px; color: #285a3d; background: linear-gradient(110deg, #f4fae9, #e5f4e6); border: 1px solid #cfe5cc; border-right: 4px solid var(--brand-2); border-radius: 14px; box-shadow: 0 4px 14px rgba(39, 91, 55, .08); }
-  .welcome-toast.show { display: flex; animation: welcomeIn .25s ease-out; }
-  .welcome-toast .welcome-icon { font-size: 21px; }
-  .welcome-toast strong { display: block; color: #1d6548; font-size: 14px; }
-  .welcome-toast span:last-child { display: block; color: #607568; font-size: 12px; line-height: 1.5; }
-  @keyframes welcomeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+  .welcome-overlay { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 18px; background: rgba(28, 48, 37, .38); backdrop-filter: blur(5px); }
+  .welcome-card { position: relative; width: min(420px, 100%); padding: 30px 26px 22px; text-align: center; background: linear-gradient(145deg, #fff, #f5faef); border: 1px solid #d8e8d3; border-radius: 24px; box-shadow: 0 24px 70px rgba(25, 60, 39, .25); animation: welcomeIn .28s ease-out; }
+  .welcome-close { position: absolute; top: 10px; left: 10px; width: 34px; height: 34px; margin: 0; padding: 0; display: grid; place-items: center; color: #607568; background: #edf4e9; border: 1px solid #dce8d7; border-radius: 50%; box-shadow: none; }
+  .welcome-close:hover { color: #2b6447; background: #e1edda; }
+  .welcome-icon { width: 62px; height: 62px; margin: 0 auto 12px; display: grid; place-items: center; font-size: 30px; background: #e8f4e3; border: 1px solid #d4e8cf; border-radius: 20px; }
+  .welcome-card h2 { margin: 0 0 7px; color: #1d6548; font-size: 21px; font-weight: 800; }
+  .welcome-card p { margin: 0; color: #607568; font-size: 14px; line-height: 1.8; }
+  .welcome-countdown { height: 5px; margin-top: 20px; overflow: hidden; background: #e4eddf; border-radius: 99px; direction: rtl; }
+  .welcome-countdown span { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, #e7a23b, #58a96b); transform-origin: right; animation: welcomeCountdown 20s linear forwards; }
+  @keyframes welcomeCountdown { to { transform: scaleX(0); } }
+  @keyframes welcomeIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
   .tabs {
     display: flex;
@@ -453,6 +456,10 @@
     .topbar h1 { font-size: 17px; }
     .userchip { padding: 10px; gap: 10px; }
     .userchip .avatar { width: 38px; height: 38px; font-size: 16px; }
+    .welcome-overlay { padding: 14px; }
+    .welcome-card { padding: 28px 18px 18px; border-radius: 20px; }
+    .welcome-card h2 { font-size: 19px; }
+    .welcome-card p { font-size: 13px; }
     .filters { grid-template-columns: 1fr; }
     .filter-row-2 { grid-template-columns: 1fr; }
     .stats { grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -493,9 +500,14 @@
 </div>
 
 <div id="appView" class="hidden">
-  <div id="welcomeToast" class="welcome-toast" role="status" aria-live="polite">
-    <span class="welcome-icon" aria-hidden="true">🌿</span>
-    <div><strong id="welcomeTitle"></strong><span id="welcomeMessage"></span></div>
+  <div id="welcomeModal" class="welcome-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" onclick="closeWelcome(event)">
+    <div class="welcome-card">
+      <button class="welcome-close" type="button" aria-label="إغلاق رسالة الترحيب" onclick="closeWelcome()">✕</button>
+      <div class="welcome-icon" aria-hidden="true">🌿</div>
+      <h2 id="welcomeTitle"></h2>
+      <p id="welcomeMessage"></p>
+      <div class="welcome-countdown" aria-hidden="true"><span></span></div>
+    </div>
   </div>
   <div class="topbar">
     <div class="topbar-head">
@@ -845,8 +857,7 @@ async function doLogin() {
 }
 
 function logout(reason) {
-  clearTimeout(welcomeTimer);
-  $('welcomeToast').classList.remove('show');
+  closeWelcome();
   clearTimeout(idleWarningTimer);
   clearTimeout(idleLogoutTimer);
   $('idleWarning').classList.add('hidden');
@@ -907,15 +918,18 @@ function openApp(showWelcome = false) {
         : 'يمكنك تسجيل زيارة جديدة ومتابعة زياراتك من «زياراتي».';
     $('welcomeTitle').textContent = 'أهلًا وسهلًا، ' + String(u.name || '').trim();
     $('welcomeMessage').textContent = message + ' نتمنى لك يومًا موفقًا.';
-    $('welcomeToast').classList.add('show');
+    $('welcomeModal').classList.remove('hidden');
     clearTimeout(welcomeTimer);
-    welcomeTimer = setTimeout(() => $('welcomeToast').classList.remove('show'), 5000);
+    const progress = $('welcomeModal').querySelector('.welcome-countdown span');
+    progress.style.animation = 'none';
+    void progress.offsetWidth;
+    progress.style.animation = '';
+    welcomeTimer = setTimeout(closeWelcome, 20000);
   }
   const roleCls = u.role === ROLE_MANAGER ? 'red' : u.role === ROLE_SUPER ? 'blue' : '';
   const initial = String(u.name || '').trim().charAt(0) || '👤';
-  const parts = [];
-  if (u.edu) parts.push(`<span>${esc(u.edu)}</span>`);
-  $('userChip').innerHTML = `<span class="avatar" aria-hidden="true">${esc(initial)}</span><span class="uinfo"><span class="uline1">${esc(u.name || '')} <span class="badge ${roleCls}">${esc(u.role || '')}</span></span><span class="uline2">${parts.join('')}</span></span>`;
+  const eduBadge = u.edu ? `<span class="badge edu-badge">${esc(u.edu)}</span>` : '';
+  $('userChip').innerHTML = `<span class="avatar" aria-hidden="true">${esc(initial)}</span><span class="uinfo"><span class="uline1"><span>${esc(u.name || '')}</span><span class="badge ${roleCls}">${esc(u.role || '')}</span>${eduBadge}</span></span>`;
   if (!lastActivityAt) lastActivityAt = Number(session.lastActivity || Date.now());
   scheduleIdleTimers();
 
@@ -930,6 +944,12 @@ function openApp(showWelcome = false) {
   $('tabs').innerHTML = tabs.map(([key, label]) => `<button data-tab="${key}" onclick="showTab('${key}')">${label}</button>`).join('');
   $('eduFilterWrap').classList.toggle('hidden', u.role !== ROLE_MANAGER);
   showTab(tabs[0][0]);
+}
+
+function closeWelcome(event) {
+  if (event && event.target !== $('welcomeModal')) return;
+  clearTimeout(welcomeTimer);
+  $('welcomeModal').classList.add('hidden');
 }
 
 function showTab(key) {
