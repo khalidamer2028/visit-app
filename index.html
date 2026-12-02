@@ -632,7 +632,7 @@
 </div>
 
 <script>
-const API = 'https://script.google.com/macros/s/AKfycbxHXgH_YNtPfflIONVVh5kt20cC6Th_6AnjxHNJLAEIStNSo9dhKmDGNTC4UC3Lq0oryg/exec';
+const API = 'https://script.google.com/macros/s/AKfycbwoLb9oKYiNcrNQWYcdATUVFisFktKkeIlYOi_flR5c2DH8IoHHvHgthEoIKCDX5jsYpA/exec';
 const LS_SESSION = 'visits_session_v2';
 const EDUS = ['المديرية','شرق طنطا','غرب طنطا','شرق المحلة','غرب المحلة','زفتى','السنطة','كفرالزيات','سمنود','قطور','بسيون'];
 const ROLE_GUIDE = 'موجه', ROLE_SUPER = 'مشرف', ROLE_MANAGER = 'مدير';
@@ -679,14 +679,19 @@ async function apiCall(payload, timeoutMs) {
   timeoutMs = timeoutMs || 20000;
   try { await apiPost(Object.assign({}, payload, { key: key })); } catch (_) {}
   const started = Date.now();
+  let pollDelay = 200;
   while (Date.now() - started < timeoutMs) {
-    await new Promise(r => setTimeout(r, 400));
+    await new Promise(r => setTimeout(r, pollDelay));
     try {
       const res = await fetch(API + '?action=result&key=' + key + '&t=' + Date.now());
       const d = await res.json();
-      if (d && d.pending) continue;
+      if (d && d.pending) {
+        pollDelay = Math.min(800, Math.round(pollDelay * 1.5));
+        continue;
+      }
       return d || { ok: false, error: 'رد غير مفهوم' };
     } catch (_) {}
+    pollDelay = Math.min(800, Math.round(pollDelay * 1.5));
   }
   return { ok: false, error: 'انتهت المهلة' };
 }
@@ -939,6 +944,11 @@ async function addVisit() {
   if (!org) { alert('أدخل اسم المدرسة'); return; }
   if (!date) { alert('اختر التاريخ'); return; }
   if (!fileInput.files || fileInput.files.length === 0) { alert('⚠️ برجاء إرفاق تقرير الزيارة.'); return; }
+  const dailyLimit = session && session.user && session.user.role === ROLE_SUPER ? 2 : 1;
+  if (myVisits.filter(v => v.date === date).length >= dailyLimit) {
+    setStatus('sendStatus', 'err', `❌ الحد المسموح لك ${dailyLimit} زيارة في اليوم. يمكنك تعديل الزيارات المسجلة من قائمة زياراتي.`);
+    return;
+  }
 
   const files = Array.from(fileInput.files);
   for (const f of files) {
@@ -951,11 +961,13 @@ async function addVisit() {
   btn.disabled = true; btn.textContent = '⏳ جاري الإرسال...';
   setStatus('sendStatus', 'info', '⏳ جاري رفع المرفقات...');
   try {
-    const attachments = [];
-    for (let i = 0; i < files.length; i++) {
-      setStatus('sendStatus', 'info', `⏳ جاري رفع المرفق ${i + 1} من ${files.length}...`);
-      attachments.push(await uploadAttachment(files[i]));
-    }
+    let uploadedCount = 0;
+    const attachments = await Promise.all(files.map(async file => {
+      const attachment = await uploadAttachment(file);
+      uploadedCount++;
+      setStatus('sendStatus', 'info', `⏳ تم رفع ${uploadedCount} من ${files.length} مرفق...`);
+      return attachment;
+    }));
     if (!attachments.length) throw new Error('لم يتم تجهيز أي مرفق');
 
     const visit = { id: Date.now(), org: org, purpose: purpose, date: date, day: dayName(date), attachments: attachments };
@@ -1047,11 +1059,13 @@ async function saveVisitEdit() {
   try {
     const visit = { id: id, org: org, purpose: purpose, date: date, day: dayName(date) };
     if (files.length) {
-      const attachments = [];
-      for (let i = 0; i < files.length; i++) {
-        setStatus('editStatus', 'info', `⏳ جاري رفع المرفق ${i + 1} من ${files.length}...`);
-        attachments.push(await uploadAttachment(files[i]));
-      }
+      let uploadedCount = 0;
+      const attachments = await Promise.all(files.map(async file => {
+        const attachment = await uploadAttachment(file);
+        uploadedCount++;
+        setStatus('editStatus', 'info', `⏳ تم رفع ${uploadedCount} من ${files.length} مرفق...`);
+        return attachment;
+      }));
       if (!attachments.length) throw new Error('لم يتم تجهيز المرفق الجديد');
       visit.attachments = attachments;
     }
