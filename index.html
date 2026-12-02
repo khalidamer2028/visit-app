@@ -427,6 +427,10 @@
   .table th { background: #f6faf9; color: var(--brand); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
   .table tr:hover td { background: #fafcfb; }
   .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; }
+  .guides-table { min-width: 980px; }
+  .guides-table td:last-child { min-width: 145px; }
+  .guides-actions { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 6px; white-space: nowrap; }
+  .guides-actions button.small { display: inline-flex; flex: 0 0 38px; width: 38px; min-width: 38px; height: 38px; align-items: center; justify-content: center; padding: 0; margin: 0; }
 
   @media (max-width: 500px) {
     body { padding: 10px 10px 24px; }
@@ -597,8 +601,8 @@
       <h3>👥 قائمة الموجّهين والمشرفين</h3>
       <input type="text" id="guideSearch" oninput="renderGuides()" placeholder="بحث بالاسم أو الرقم القومي...">
       <div class="scroll" style="margin-top:10px;">
-        <table class="table">
-          <thead><tr><th>الاسم</th><th>الرقم القومي</th><th>الإدارة</th><th>الدور</th><th>الحالة</th><th>كلمة السر</th><th>إجراءات</th></tr></thead>
+        <table class="table guides-table">
+          <thead><tr><th>الاسم</th><th>الرقم القومي</th><th>الإدارة</th><th>الدور</th><th>الحالة</th><th>إجراءات</th></tr></thead>
           <tbody id="guidesBody"></tbody>
         </table>
       </div>
@@ -633,7 +637,7 @@
 </div>
 
 <script>
-const API = 'https://script.google.com/macros/s/AKfycbwoLb9oKYiNcrNQWYcdATUVFisFktKkeIlYOi_flR5c2DH8IoHHvHgthEoIKCDX5jsYpA/exec';
+const API = 'https://script.google.com/macros/s/AKfycbwc6DKAhGbLMYxlCMXYqd5OczPOxsr2OYxZeHc3pnjblqno8dtWtgRsDzghwGGTNc0Jow/exec';
 const LS_SESSION = 'visits_session_v2';
 const EDUS = ['المديرية','شرق طنطا','غرب طنطا','شرق المحلة','غرب المحلة','زفتى','السنطة','كفرالزيات','سمنود','قطور','بسيون'];
 const ROLE_GUIDE = 'موجه', ROLE_SUPER = 'مشرف', ROLE_MANAGER = 'مدير';
@@ -1159,7 +1163,7 @@ function renderGuides() {
   const q = $('guideSearch').value.trim().toLowerCase();
   const rows = guidesList.filter(g => !q || String(g.name).toLowerCase().includes(q) || String(g.nationalId).includes(q));
   const body = $('guidesBody');
-  if (!rows.length) { body.innerHTML = '<tr><td colspan="7" class="empty">لا يوجد مستخدمون</td></tr>'; return; }
+  if (!rows.length) { body.innerHTML = '<tr><td colspan="6" class="empty">لا يوجد مستخدمون</td></tr>'; return; }
   body.innerHTML = rows.map(g => `
     <tr>
       <td>${esc(g.name)}${g.job ? `<br><span style="font-size:11px;color:#777;">${esc(g.job)}</span>` : ''}</td>
@@ -1167,12 +1171,11 @@ function renderGuides() {
       <td>${esc(g.edu)}</td>
       <td><span class="badge ${g.role === ROLE_MANAGER ? 'red' : g.role === ROLE_SUPER ? 'blue' : 'gray'}">${esc(g.role)}</span></td>
       <td>${g.active ? '<span class="badge">مفعّل</span>' : '<span class="badge gray">موقوف</span>'}</td>
-      <td style="direction:ltr;text-align:left;font-family:monospace;white-space:nowrap;">${g.password ? esc(g.password) : '<span style="color:#999;font-family:Segoe UI,Tahoma,sans-serif;">لم يحددها بعد</span>'}</td>
       <td>
-        <div class="actions" style="margin:0;">
-          <button class="secondary small" onclick="editGuide('${esc(g.nationalId)}')">✏️</button>
-          <button class="small ${g.active ? 'danger' : ''}" onclick="toggleGuide('${esc(g.nationalId)}', ${g.active ? 'false' : 'true'})">${g.active ? '⏸️' : '▶️'}</button>
-          <button class="danger small" onclick="removeGuide('${esc(g.nationalId)}')">🗑️</button>
+        <div class="guides-actions">
+          <button class="secondary small" title="تعديل بيانات الموجّه" aria-label="تعديل بيانات الموجّه" onclick="editGuide('${esc(g.nationalId)}')">✏️</button>
+          <button class="small ${g.active ? 'danger' : ''}" title="${g.active ? 'إيقاف الحساب' : 'تفعيل الحساب'}" aria-label="${g.active ? 'إيقاف الحساب' : 'تفعيل الحساب'}" onclick="toggleGuide('${esc(g.nationalId)}', ${g.active ? 'false' : 'true'})">${g.active ? '⏸️' : '▶️'}</button>
+          <button class="danger small" title="حذف الحساب" aria-label="حذف الحساب" onclick="removeGuide('${esc(g.nationalId)}')">🗑️</button>
         </div>
       </td>
     </tr>`).join('');
