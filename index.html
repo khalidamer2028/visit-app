@@ -515,6 +515,7 @@
       <div id="dateMsg"></div>
       <label>تقرير الزيارة (صورة أو PDF) <span style="color:#c0392b;">*إجباري</span></label>
       <input type="file" id="files" accept="image/*,application/pdf" multiple>
+      <p class="hint">الحد الأقصى لحجم الملف: 10 ميجا.</p>
       <button id="saveVisitBtn" onclick="addVisit()">💾 حفظ وإرسال الزيارة</button>
       <div id="sendStatus"></div>
     </div>
@@ -614,7 +615,7 @@
     <div class="files" id="editCurrentFiles"></div>
     <label>استبدال المرفق (اختياري)</label>
     <input type="file" id="editFiles" accept="image/*,application/pdf" multiple>
-    <p class="hint">لو اخترت ملفاً جديداً، هيستبدل كل المرفقات الحالية.</p>
+    <p class="hint">لو اخترت ملفاً جديداً، هيستبدل كل المرفقات الحالية. الحد الأقصى لحجم الملف: 10 ميجا.</p>
     <button id="saveEditBtn" onclick="saveVisitEdit()">💾 حفظ التعديلات</button>
     <button class="secondary" onclick="closeEditVisit()">إلغاء</button>
     <div id="editStatus"></div>
@@ -622,10 +623,11 @@
 </div>
 
 <script>
-const API = 'https://script.google.com/macros/s/AKfycbwNLmuhnlwuFZgLUpxJ9fTuD3ZkFsgzpP2x9L29ZXrrRVfhVJ9ZX1uGAFkIqiiWWPZ-/exec';
+const API = 'https://script.google.com/macros/s/AKfycbxX6nKL47UxO27Qy59u3cA7p5sgEi2k_FjdcJerReplW3OLlzwE_pyEphm3MyL8gPNJDg/exec';
 const LS_SESSION = 'visits_session_v2';
 const EDUS = ['المديرية','شرق طنطا','غرب طنطا','شرق المحلة','غرب المحلة','زفتى','السنطة','كفرالزيات','سمنود','قطور','بسيون'];
 const ROLE_GUIDE = 'موجه', ROLE_SUPER = 'مشرف', ROLE_MANAGER = 'مدير';
+const MAX_FILE_MB = 10;
 let session = null, myVisits = [], adminVisits = [], guidesList = [], activeTab = '', editingVisit = null;
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -824,11 +826,6 @@ async function loadMyVisits() {
   }
 }
 
-function isDateTaken(dateStr) {
-  if (!dateStr) return false;
-  return myVisits.some(v => v.date === dateStr);
-}
-
 function refreshGuideState() {
   const dateEl = $('date'), dayBox = $('dayDisplay'), btn = $('saveVisitBtn'), msg = $('dateMsg');
   if (!dateEl.value) {
@@ -839,13 +836,8 @@ function refreshGuideState() {
   }
   dayBox.textContent = 'اليوم: ' + dayName(dateEl.value);
   dayBox.classList.add('show');
-  if (isDateTaken(dateEl.value)) {
-    if (btn) { btn.disabled = true; btn.textContent = '🚫 مسجّل زيارة في هذا اليوم'; }
-    setStatus(msg, 'err', '⚠️ مسجّل زيارة بالفعل في هذا اليوم.');
-  } else {
-    if (btn) { btn.disabled = false; btn.textContent = '💾 حفظ وإرسال الزيارة'; }
-    setStatus(msg, 'ok', '✅ لا توجد زيارة مسجّلة في هذا اليوم');
-  }
+  if (btn) { btn.disabled = false; btn.textContent = '💾 حفظ وإرسال الزيارة'; }
+  setStatus(msg, '', '');
 }
 
 function compressImage(file, maxWidth, quality) {
@@ -871,39 +863,86 @@ function compressImage(file, maxWidth, quality) {
   });
 }
 
+async function uploadAttachment(file) {
+  const maxBytes = MAX_FILE_MB * 1024 * 1024;
+  let uploadBlob = file;
+  let uploadName = file.name || 'attachment';
+  let uploadType = file.type || 'application/octet-stream';
+
+  // ضغط الصور لتقليل الحجم
+  if (file.type.startsWith('image/')) {
+    const dataUrl = await compressImage(file);
+    if (dataUrl) {
+      const res = await fetch(dataUrl);
+      uploadBlob = await res.blob();
+      uploadType = 'image/jpeg';
+      if (!/\.jpe?g$/i.test(uploadName)) uploadName = uploadName.replace(/\.[^.]+$/, '') + '.jpg';
+    }
+  }
+
+  if (uploadBlob.size > maxBytes) {
+    throw new Error(`حجم الملف "${file.name}" أكبر من ${MAX_FILE_MB} ميجا`);
+  }
+
+  const sessionRes = await apiCall({ action: 'createUpload', name: uploadName, mime: uploadType }, 30000);
+  if (!sessionRes.ok) throw new Error(sessionRes.error || 'تعذر بدء رفع الملف');
+
+  const putRes = await fetch(sessionRes.uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': uploadType },
+    body: uploadBlob
+  });
+  if (!putRes.ok) {
+    let detail = '';
+    try { detail = await putRes.text(); } catch (_) {}
+    throw new Error('فشل رفع الملف (' + putRes.status + ')' + (detail ? '' : ''));
+  }
+
+  const info = await putRes.json();
+  const fileId = info && info.id;
+  if (!fileId) throw new Error('لم يتم استلام معرف الملف بعد الرفع');
+
+  const fin = await apiCall({ action: 'finalizeUpload', fileId: fileId }, 30000);
+  if (!fin.ok) console.warn('finalizeUpload:', fin.error);
+
+  return {
+    name: uploadName,
+    type: uploadType,
+    fileId: fileId,
+    isLink: true,
+    data: 'https://drive.google.com/file/d/' + fileId + '/view?usp=drivesdk'
+  };
+}
+
 async function addVisit() {
   const org = $('org').value.trim(), purpose = $('purpose').value.trim(), date = $('date').value, fileInput = $('files'), btn = $('saveVisitBtn');
   if (!org) { alert('أدخل اسم المدرسة'); return; }
   if (!date) { alert('اختر التاريخ'); return; }
-  if (isDateTaken(date)) { alert('⚠️ مسجّل زيارة بالفعل في هذا اليوم.'); return; }
   if (!fileInput.files || fileInput.files.length === 0) { alert('⚠️ برجاء إرفاق تقرير الزيارة.'); return; }
 
+  const files = Array.from(fileInput.files);
+  for (const f of files) {
+    if (f.size > MAX_FILE_MB * 1024 * 1024 && !f.type.startsWith('image/')) {
+      alert(`الملف "${f.name}" أكبر من ${MAX_FILE_MB} ميجا`);
+      return;
+    }
+  }
+
   btn.disabled = true; btn.textContent = '⏳ جاري الإرسال...';
-  setStatus('sendStatus', 'info', '⏳ جاري الإرسال...');
+  setStatus('sendStatus', 'info', '⏳ جاري رفع المرفقات...');
   try {
     const attachments = [];
-    for (const file of Array.from(fileInput.files)) {
-      if (file.type.startsWith('image/')) {
-        const data = await compressImage(file);
-        if (data) attachments.push({ name: file.name, type: 'image/jpeg', data });
-      } else {
-        const data = await new Promise((res, rej) => {
-          const r = new FileReader();
-          r.onload = e => res(e.target.result);
-          r.onerror = () => rej(new Error('تعذر قراءة: ' + file.name));
-          r.readAsDataURL(file);
-        });
-        attachments.push({ name: file.name, type: file.type, data });
-      }
+    for (let i = 0; i < files.length; i++) {
+      setStatus('sendStatus', 'info', `⏳ جاري رفع المرفق ${i + 1} من ${files.length}...`);
+      attachments.push(await uploadAttachment(files[i]));
     }
     if (!attachments.length) throw new Error('لم يتم تجهيز أي مرفق');
 
     const visit = { id: Date.now(), org: org, purpose: purpose, date: date, day: dayName(date), attachments: attachments };
-    setStatus('sendStatus', 'info', '⏳ جاري الإرسال والحفظ...');
-    const res = await apiCall({ action: 'addVisit', visit: visit }, 60000);
+    setStatus('sendStatus', 'info', '⏳ جاري حفظ الزيارة...');
+    const res = await apiCall({ action: 'addVisit', visit: visit }, 90000);
     if (!res.ok) {
-      const msg = res.error === 'already_today' ? 'مسجّل زيارة بالفعل في هذا اليوم.' : (res.error || 'فشل الحفظ');
-      setStatus('sendStatus', 'err', '❌ ' + msg);
+      setStatus('sendStatus', 'err', '❌ ' + (res.error || 'فشل الحفظ'));
       await loadMyVisits();
       return;
     }
@@ -913,10 +952,8 @@ async function addVisit() {
   } catch (err) {
     setStatus('sendStatus', 'err', '❌ ' + err.message);
   } finally {
-    if (!isDateTaken($('date').value)) {
-      btn.disabled = false;
-      btn.textContent = '💾 حفظ وإرسال الزيارة';
-    }
+    btn.disabled = false;
+    btn.textContent = '💾 حفظ وإرسال الزيارة';
   }
 }
 
@@ -977,37 +1014,29 @@ async function saveVisitEdit() {
   const hasCurrentFiles = (editingVisit.attachments || []).length > 0;
   if (!hasCurrentFiles && !(fileInput.files && fileInput.files.length)) { setStatus('editStatus', 'err', '⚠️ برجاء إرفاق تقرير الزيارة.'); return; }
 
-  const conflict = myVisits.some(v => String(v.id) !== String(id) && v.date === date);
-  if (conflict) { setStatus('editStatus', 'err', '⚠️ مسجّل زيارة بالفعل في هذا اليوم.'); return; }
+  const files = Array.from(fileInput.files || []);
+  for (const f of files) {
+    if (f.size > MAX_FILE_MB * 1024 * 1024 && !f.type.startsWith('image/')) {
+      setStatus('editStatus', 'err', `❌ الملف "${f.name}" أكبر من ${MAX_FILE_MB} ميجا`);
+      return;
+    }
+  }
 
   btn.disabled = true; btn.textContent = '⏳ جاري الحفظ...';
   setStatus('editStatus', 'info', '⏳ جاري حفظ التعديلات...');
   try {
     const visit = { id: id, org: org, purpose: purpose, date: date, day: dayName(date) };
-    if (fileInput.files && fileInput.files.length) {
+    if (files.length) {
       const attachments = [];
-      for (const file of Array.from(fileInput.files)) {
-        if (file.type.startsWith('image/')) {
-          const data = await compressImage(file);
-          if (data) attachments.push({ name: file.name, type: 'image/jpeg', data: data });
-        } else {
-          const data = await new Promise((res, rej) => {
-            const r = new FileReader();
-            r.onload = e => res(e.target.result);
-            r.onerror = () => rej(new Error('تعذر قراءة: ' + file.name));
-            r.readAsDataURL(file);
-          });
-          attachments.push({ name: file.name, type: file.type, data: data });
-        }
+      for (let i = 0; i < files.length; i++) {
+        setStatus('editStatus', 'info', `⏳ جاري رفع المرفق ${i + 1} من ${files.length}...`);
+        attachments.push(await uploadAttachment(files[i]));
       }
       if (!attachments.length) throw new Error('لم يتم تجهيز المرفق الجديد');
       visit.attachments = attachments;
     }
-    const res = await apiCall({ action: 'updateVisit', visit: visit }, 60000);
-    if (!res.ok) {
-      const msg = res.error === 'already_today' ? 'مسجّل زيارة بالفعل في هذا اليوم.' : (res.error || 'فشل حفظ التعديلات');
-      throw new Error(msg);
-    }
+    const res = await apiCall({ action: 'updateVisit', visit: visit }, 90000);
+    if (!res.ok) throw new Error(res.error || 'فشل حفظ التعديلات');
     setStatus('editStatus', 'ok', '✅ تم تعديل الزيارة بنجاح');
     await loadMyVisits();
     setTimeout(closeEditVisit, 700);
