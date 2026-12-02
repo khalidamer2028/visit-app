@@ -286,6 +286,7 @@
     overflow-y: auto;
     box-shadow: 0 20px 60px rgba(15, 23, 42, .25);
   }
+  .idle-modal { z-index: 300; }
   .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .modal-head h3 { margin: 0; color: var(--brand); font-size: 16px; }
   .modal-close {
@@ -382,6 +383,12 @@
   .status.ok { background: #e8f7ee; color: #166534; }
   .status.err { background: #fdecec; color: #b91c1c; }
   .status.info { background: #e8f2fd; color: #1d4ed8; }
+  .welcome-toast { display: none; align-items: center; gap: 11px; margin: 0 0 12px; padding: 12px 15px; color: #285a3d; background: linear-gradient(110deg, #f4fae9, #e5f4e6); border: 1px solid #cfe5cc; border-right: 4px solid var(--brand-2); border-radius: 14px; box-shadow: 0 4px 14px rgba(39, 91, 55, .08); }
+  .welcome-toast.show { display: flex; animation: welcomeIn .25s ease-out; }
+  .welcome-toast .welcome-icon { font-size: 21px; }
+  .welcome-toast strong { display: block; color: #1d6548; font-size: 14px; }
+  .welcome-toast span:last-child { display: block; color: #607568; font-size: 12px; line-height: 1.5; }
+  @keyframes welcomeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
 
   .tabs {
     display: flex;
@@ -427,7 +434,12 @@
   .table th { background: #f6faf9; color: var(--brand); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
   .table tr:hover td { background: #fafcfb; }
   .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; }
-  .guides-table { min-width: 980px; }
+  .guides-table { width: max-content; min-width: 100%; table-layout: auto; }
+  .guides-table .guides-name { min-width: 150px; max-width: 220px; white-space: normal; overflow-wrap: anywhere; }
+  .guides-table th:nth-child(2), .guides-table td:nth-child(2),
+  .guides-table th:nth-child(3), .guides-table td:nth-child(3),
+  .guides-table th:nth-child(4), .guides-table td:nth-child(4),
+  .guides-table th:nth-child(5), .guides-table td:nth-child(5) { white-space: nowrap; }
   .guides-table td:last-child { min-width: 145px; }
   .guides-actions { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 6px; white-space: nowrap; }
   .guides-actions button.small { display: inline-flex; flex: 0 0 38px; width: 38px; min-width: 38px; height: 38px; align-items: center; justify-content: center; padding: 0; margin: 0; }
@@ -481,6 +493,10 @@
 </div>
 
 <div id="appView" class="hidden">
+  <div id="welcomeToast" class="welcome-toast" role="status" aria-live="polite">
+    <span class="welcome-icon" aria-hidden="true">🌿</span>
+    <div><strong id="welcomeTitle"></strong><span id="welcomeMessage"></span></div>
+  </div>
   <div class="topbar">
     <div class="topbar-head">
       <h1><span style="font-size:22px;">📋</span> سجل الزيارات</h1>
@@ -636,13 +652,29 @@
   </div>
 </div>
 
+<div class="modal idle-modal hidden" id="idleWarning" role="dialog" aria-modal="true" aria-labelledby="idleWarningTitle">
+  <div class="modal-card">
+    <h3 id="idleWarningTitle">⏳ الجلسة على وشك الانتهاء</h3>
+    <p class="hint">لم يتم رصد نشاط منذ فترة. سيتم تسجيل الخروج تلقائيًا بعد دقيقة لحماية بياناتك.</p>
+    <div class="btn-row">
+      <button type="button" onclick="continueSession()">متابعة العمل</button>
+      <button type="button" class="secondary" onclick="logout()">خروج الآن</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbwc6DKAhGbLMYxlCMXYqd5OczPOxsr2OYxZeHc3pnjblqno8dtWtgRsDzghwGGTNc0Jow/exec';
 const LS_SESSION = 'visits_session_v2';
+const LS_ACTIVITY = 'visits_last_activity_v1';
+const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
+const IDLE_WARNING_MS = 60 * 1000;
 const EDUS = ['المديرية','شرق طنطا','غرب طنطا','شرق المحلة','غرب المحلة','زفتى','السنطة','كفرالزيات','سمنود','قطور','بسيون'];
 const ROLE_GUIDE = 'موجه', ROLE_SUPER = 'مشرف', ROLE_MANAGER = 'مدير';
 const MAX_FILE_MB = 10;
 let session = null, myVisits = [], adminVisits = [], guidesList = [], activeTab = '', editingVisit = null;
+let lastActivityAt = 0, lastActivityWriteAt = 0, idleWarningTimer = null, idleLogoutTimer = null;
+let welcomeTimer = null;
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function $(id) { return document.getElementById(id); }
@@ -651,7 +683,60 @@ function dayName(dateStr) { if (!dateStr) return ''; const days = ['الأحد',
 function norm(s) { return String(s == null ? '' : s).replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, '').trim(); }
 function displayFileName(name) { const n = String(name || '').trim(); if (!n) return 'المرفق'; if (n === 'التقرير' || n === 'المرفق' || /^(التقرير|المرفق) \d+$/.test(n)) return n; return /\.pdf$/i.test(n) ? 'التقرير' : 'المرفق'; }
 
+function scheduleIdleTimers() {
+  clearTimeout(idleWarningTimer);
+  clearTimeout(idleLogoutTimer);
+  if (!session || $('appView').classList.contains('hidden')) return;
+  const remaining = IDLE_TIMEOUT_MS - (Date.now() - lastActivityAt);
+  if (remaining <= 0) { logout('idle'); return; }
+  $('idleWarning').classList.add('hidden');
+  const untilWarning = remaining - IDLE_WARNING_MS;
+  if (untilWarning > 0) idleWarningTimer = setTimeout(() => $('idleWarning').classList.remove('hidden'), untilWarning);
+  else $('idleWarning').classList.remove('hidden');
+  idleLogoutTimer = setTimeout(() => logout('idle'), remaining);
+}
+
+function markSessionActivity() {
+  if (!session) return;
+  lastActivityAt = Date.now();
+  session.lastActivity = lastActivityAt;
+  if (lastActivityAt - lastActivityWriteAt >= 5000) {
+    localStorage.setItem(LS_ACTIVITY, String(lastActivityAt));
+    lastActivityWriteAt = lastActivityAt;
+  }
+  scheduleIdleTimers();
+}
+
+function continueSession() { markSessionActivity(); }
+
+function clearAppFields() {
+  document.querySelectorAll('#appView input, #appView textarea').forEach(el => {
+    if (el.type === 'hidden') return;
+    el.value = el.type === 'date' ? todayIso() : '';
+  });
+  document.querySelectorAll('#appView select').forEach(el => { el.selectedIndex = 0; });
+  $('dayDisplay').classList.remove('show');
+  $('editDayDisplay').classList.remove('show');
+  $('editDate').setAttribute('max', todayIso());
+  resetGuideForm();
+}
+
+function handleSessionStorage(event) {
+  if (event.key === LS_SESSION && !event.newValue && session) {
+    logout('remote');
+    return;
+  }
+  if (event.key === LS_ACTIVITY && session) {
+    const sharedActivity = Number(event.newValue || 0);
+    if (sharedActivity > lastActivityAt) {
+      lastActivityAt = sharedActivity;
+      scheduleIdleTimers();
+    }
+  }
+}
+
 async function apiGet(params) {
+  markSessionActivity();
   const q = new URLSearchParams();
   Object.keys(params || {}).forEach(k => q.set(k, params[k]));
   if (session) q.set('token', session.token);
@@ -680,6 +765,7 @@ async function apiPost(payload) {
 }
 
 async function apiCall(payload, timeoutMs) {
+  markSessionActivity();
   const key = randKey();
   timeoutMs = timeoutMs || 20000;
   try { await apiPost(Object.assign({}, payload, { key: key })); } catch (_) {}
@@ -694,6 +780,7 @@ async function apiCall(payload, timeoutMs) {
         pollDelay = Math.min(800, Math.round(pollDelay * 1.5));
         continue;
       }
+      markSessionActivity();
       return d || { ok: false, error: 'رد غير مفهوم' };
     } catch (_) {}
     pollDelay = Math.min(800, Math.round(pollDelay * 1.5));
@@ -743,12 +830,13 @@ async function doLogin() {
   try {
     const data = await apiCall({ action: 'login', nationalId: id, edu: edu, password: pass }, 30000);
     if (!data.ok) throw new Error(data.error || 'فشل الدخول');
-    session = { token: data.token, user: data.user };
+    session = { token: data.token, user: data.user, lastActivity: Date.now() };
     localStorage.setItem(LS_SESSION, JSON.stringify(session));
+    localStorage.setItem(LS_ACTIVITY, String(session.lastActivity));
     $('loginId').value = ''; $('loginPass').value = '';
     resetPwFields();
     setStatus('loginStatus', '', '');
-    openApp();
+    openApp(true);
   } catch (err) {
     setStatus('loginStatus', 'err', '❌ ' + err.message);
   } finally {
@@ -756,9 +844,15 @@ async function doLogin() {
   }
 }
 
-function logout() {
+function logout(reason) {
+  clearTimeout(welcomeTimer);
+  $('welcomeToast').classList.remove('show');
+  clearTimeout(idleWarningTimer);
+  clearTimeout(idleLogoutTimer);
+  $('idleWarning').classList.add('hidden');
   session = null;
   localStorage.removeItem(LS_SESSION);
+  localStorage.removeItem(LS_ACTIVITY);
   myVisits = []; adminVisits = []; guidesList = [];
   $('appView').classList.add('hidden');
   $('loginView').classList.remove('hidden');
@@ -767,8 +861,9 @@ function logout() {
   closeEditVisit();
   $('oldPass').value = ''; $('newPass').value = ''; $('newPass2').value = ''; $('loginPass').value = '';
   resetPwFields();
+  clearAppFields();
   setStatus('passStatus', '', '');
-  setStatus('loginStatus', '', '');
+  setStatus('loginStatus', reason === 'idle' ? 'info' : reason === 'remote' ? 'info' : '', reason === 'idle' ? 'تم تسجيل الخروج تلقائيًا لحماية البيانات بسبب عدم النشاط.' : reason === 'remote' ? 'تم تسجيل الخروج من جلسة أخرى.' : '');
 }
 
 function togglePassCard() {
@@ -800,15 +895,29 @@ async function changeMyPassword() {
   }
 }
 
-function openApp() {
+function openApp(showWelcome = false) {
   $('loginView').classList.add('hidden');
   $('appView').classList.remove('hidden');
   const u = session.user;
+  if (showWelcome) {
+    const message = u.role === ROLE_MANAGER
+      ? 'يمكنك متابعة الزيارات وإدارة حسابات الموجّهين.'
+      : u.role === ROLE_SUPER
+        ? 'يمكنك تسجيل زياراتك ومتابعة زيارات الإدارة.'
+        : 'يمكنك تسجيل زيارة جديدة ومتابعة زياراتك من «زياراتي».';
+    $('welcomeTitle').textContent = 'أهلًا وسهلًا، ' + String(u.name || '').trim();
+    $('welcomeMessage').textContent = message + ' نتمنى لك يومًا موفقًا.';
+    $('welcomeToast').classList.add('show');
+    clearTimeout(welcomeTimer);
+    welcomeTimer = setTimeout(() => $('welcomeToast').classList.remove('show'), 5000);
+  }
   const roleCls = u.role === ROLE_MANAGER ? 'red' : u.role === ROLE_SUPER ? 'blue' : '';
   const initial = String(u.name || '').trim().charAt(0) || '👤';
   const parts = [];
   if (u.edu) parts.push(`<span>${esc(u.edu)}</span>`);
   $('userChip').innerHTML = `<span class="avatar" aria-hidden="true">${esc(initial)}</span><span class="uinfo"><span class="uline1">${esc(u.name || '')} <span class="badge ${roleCls}">${esc(u.role || '')}</span></span><span class="uline2">${parts.join('')}</span></span>`;
+  if (!lastActivityAt) lastActivityAt = Number(session.lastActivity || Date.now());
+  scheduleIdleTimers();
 
   const tabs = [];
   if (u.role === ROLE_MANAGER) {
@@ -1166,7 +1275,7 @@ function renderGuides() {
   if (!rows.length) { body.innerHTML = '<tr><td colspan="6" class="empty">لا يوجد مستخدمون</td></tr>'; return; }
   body.innerHTML = rows.map(g => `
     <tr>
-      <td>${esc(g.name)}${g.job ? `<br><span style="font-size:11px;color:#777;">${esc(g.job)}</span>` : ''}</td>
+      <td class="guides-name">${esc(g.name)}${g.job ? `<br><span style="font-size:11px;color:#777;">${esc(g.job)}</span>` : ''}</td>
       <td style="direction:ltr;text-align:right;">${esc(g.nationalId)}</td>
       <td>${esc(g.edu)}</td>
       <td><span class="badge ${g.role === ROLE_MANAGER ? 'red' : g.role === ROLE_SUPER ? 'blue' : 'gray'}">${esc(g.role)}</span></td>
@@ -1262,6 +1371,14 @@ async function removeGuide(nationalId) {
 
 async function boot() {
   initLogin();
+  ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(type => document.addEventListener(type, markSessionActivity, { passive: true }));
+  document.addEventListener('scroll', markSessionActivity, true);
+  window.addEventListener('storage', handleSessionStorage);
+  document.addEventListener('visibilitychange', () => {
+    if (!session || document.visibilityState !== 'visible') return;
+    if (Date.now() - lastActivityAt >= IDLE_TIMEOUT_MS) logout('idle');
+    else scheduleIdleTimers();
+  });
   const dateEl = $('date');
   dateEl.value = todayIso();
   dateEl.setAttribute('max', todayIso());
@@ -1278,8 +1395,18 @@ async function boot() {
   if (saved) {
     try {
       session = JSON.parse(saved);
+      lastActivityAt = Math.max(Number(session.lastActivity || 0), Number(localStorage.getItem(LS_ACTIVITY) || 0)) || Date.now();
+      if (Date.now() - lastActivityAt >= IDLE_TIMEOUT_MS) {
+        localStorage.removeItem(LS_SESSION);
+        localStorage.removeItem(LS_ACTIVITY);
+        session = null;
+        lastActivityAt = 0;
+        setStatus('loginStatus', 'info', 'انتهت الجلسة بسبب عدم النشاط. سجل الدخول مرة أخرى.');
+        return;
+      }
       const data = await apiGet({ action: 'me' });
       session.user = data.user;
+      session.lastActivity = lastActivityAt;
       localStorage.setItem(LS_SESSION, JSON.stringify(session));
       openApp();
       return;
