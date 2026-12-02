@@ -720,7 +720,7 @@
 /* =====================================================================
    إعدادات
    ===================================================================== */
-const API = 'https://script.google.com/macros/s/AKfycbwwc9ilBd_U0wjSSIB67n6vhN7cvR7Rt7drGaZ0GYl3w6aVrLDZnDb5DFSv3Z7XlHYZkw/exec';
+const API = 'https://script.google.com/macros/s/AKfycbxqOVSlnUHEsczxdI-rNv0HFRjSuAf1GRCVAdRKXsVWK976yI__AbV7MhKanUbFcU8OHg/exec';
 const LS_SESSION = 'visits_session_v2';
 
 const EDUS = ['المديرية','شرق طنطا','غرب طنطا','شرق المحلة','غرب المحلة','زفتى',
@@ -930,10 +930,9 @@ function openApp() {
   const roleCls = u.role === ROLE_MANAGER ? 'red' : u.role === ROLE_SUPER ? 'blue' : '';
   const initial = String(u.name || '').trim().charAt(0) || '👤';
   
-  // الاسم + الإدارة + الوظيفة على خط واحد
+  // الاسم + الإدارة على خط واحد (من غير وظيفة)
   const parts = [];
   if (u.edu) parts.push(`<span>${esc(u.edu)}</span>`);
-  if (u.job) parts.push(`<span>${esc(u.job)}</span>`);
 
   $('userChip').innerHTML =
     `<span class="avatar" aria-hidden="true">${esc(initial)}</span>
@@ -1116,7 +1115,7 @@ function renderMine() {
       ${v.purpose ? `<p><b>الغرض:</b> ${esc(v.purpose)}</p>` : ''}
       <div class="actions">
         ${(v.attachments || []).map(a =>
-          `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📄 فتح ${esc(displayFileName(a.name))}</button>`).join('')}
+          `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📎 ${esc(displayFileName(a.name))}</button>`).join('')}
         <button class="secondary small" data-id="${esc(v.id)}" onclick="openEditVisit(this.dataset.id)">✏️ تعديل الزيارة</button>
       </div>
     </div>`).join('');
@@ -1136,7 +1135,7 @@ function openEditVisit(id) {
 
   $('editCurrentFiles').innerHTML = (v.attachments || []).length
     ? (v.attachments || []).map(a =>
-        `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📄 فتح ${esc(displayFileName(a.name))}</button>`).join('')
+        `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📎 ${esc(displayFileName(a.name))}</button>`).join('')
     : '<span class="hint">لا يوجد مرفق حالي</span>';
 
   setStatus('editStatus', '', '');
@@ -1295,7 +1294,7 @@ function renderAdminList() {
       <p><b>نوع الزيارة:</b> ${esc(v.purpose)}</p>
       <div class="actions">
         ${(v.attachments || []).map(a =>
-          `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📄 فتح ${esc(displayFileName(a.name))}</button>`).join('')}
+          `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📎 ${esc(displayFileName(a.name))}</button>`).join('')}
         ${isManager ? `<button class="danger small" onclick="deleteVisit('${esc(v.id)}')">🗑️ حذف نهائي</button>` : ''}
       </div>
     </div>`).join('');
