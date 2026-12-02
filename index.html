@@ -298,6 +298,10 @@
     font-size: 16px;
   }
   .modal-close:hover { background: #e9f3f1; color: var(--brand); }
+  .image-viewer { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.92); display: flex; align-items: center; justify-content: center; padding: 12px; }
+  .image-viewer img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; touch-action: pinch-zoom; }
+  .image-viewer.zoomed img { max-width: none; max-height: none; width: auto; height: auto; transform: scale(1.8); }
+  .image-viewer-close { position: absolute; top: 12px; right: 12px; z-index: 1; width: 42px; height: 42px; border-radius: 50%; background: #fff; color: #111; }
   .hint { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.6; }
 
   .day-display { display: none; margin-top: 8px; padding: 10px; background: var(--brand-soft); border-radius: 10px; text-align: center; font-weight: 600; color: var(--brand); font-size: 13px; }
@@ -514,7 +518,7 @@
       <div class="day-display" id="dayDisplay"></div>
       <div id="dateMsg"></div>
       <label>تقرير الزيارة (صورة أو PDF) <span style="color:#c0392b;">*إجباري</span></label>
-      <input type="file" id="files" accept="image/*,application/pdf" multiple>
+  <input type="file" id="files" accept="image/jpeg,image/png,application/pdf" multiple>
       <p class="hint">الحد الأقصى لحجم الملف: 10 ميجا.</p>
       <button id="saveVisitBtn" onclick="addVisit()">💾 حفظ وإرسال الزيارة</button>
       <div id="sendStatus"></div>
@@ -614,16 +618,21 @@
     <label>المرفقات الحالية</label>
     <div class="files" id="editCurrentFiles"></div>
     <label>استبدال المرفق (اختياري)</label>
-    <input type="file" id="editFiles" accept="image/*,application/pdf" multiple>
-    <p class="hint">لو اخترت ملفاً جديداً، هيستبدل كل المرفقات الحالية. الحد الأقصى لحجم الملف: 10 ميجا.</p>
+    <input type="file" id="editFiles" accept="image/jpeg,image/png,application/pdf" multiple>
+    <p class="hint">إذا لم تختر ملفاً جديداً، تبقى المرفقات الحالية. عند اختيار ملفات جديدة، تُستبدل بها بعد نجاح الحفظ. الحد الأقصى لكل ملف: 10 ميجا.</p>
     <button id="saveEditBtn" onclick="saveVisitEdit()">💾 حفظ التعديلات</button>
     <button class="secondary" onclick="closeEditVisit()">إلغاء</button>
     <div id="editStatus"></div>
   </div>
 </div>
 
+<div id="imageViewer" class="image-viewer hidden" onclick="closeImageViewer(event)" aria-label="عارض الصورة">
+  <button type="button" class="image-viewer-close" onclick="closeImageViewer()" aria-label="إغلاق">✕</button>
+  <img id="imageViewerImage" alt="المرفق" ondblclick="this.parentElement.classList.toggle('zoomed')">
+</div>
+
 <script>
-const API = 'https://script.google.com/macros/s/AKfycby1KQ4aZ7Xl3E5zXsHEw7gt-76t07gzoKApV882GO8Jrc_5k7KfP6M8QPa2BxXP1555_g/exec';
+const API = 'https://script.google.com/macros/s/AKfycbxHXgH_YNtPfflIONVVh5kt20cC6Th_6AnjxHNJLAEIStNSo9dhKmDGNTC4UC3Lq0oryg/exec';
 const LS_SESSION = 'visits_session_v2';
 const EDUS = ['المديرية','شرق طنطا','غرب طنطا','شرق المحلة','غرب المحلة','زفتى','السنطة','كفرالزيات','سمنود','قطور','بسيون'];
 const ROLE_GUIDE = 'موجه', ROLE_SUPER = 'مشرف', ROLE_MANAGER = 'مدير';
@@ -865,12 +874,15 @@ function compressImage(file, maxWidth, quality) {
 
 async function uploadAttachment(file) {
   const maxBytes = MAX_FILE_MB * 1024 * 1024;
+  if (!['image/jpeg', 'image/png', 'application/pdf'].includes((file.type || '').toLowerCase())) {
+    throw new Error(`نوع الملف "${file.name}" غير مدعوم. اختر JPG أو PNG أو PDF.`);
+  }
   let uploadBlob = file;
   let uploadName = file.name || 'attachment';
   let uploadType = file.type || 'application/octet-stream';
 
-  // ضغط الصور لتقليل الحجم
-  if (file.type.startsWith('image/')) {
+  // Compress JPEG photos. Keep PNG unchanged so transparency and its file type survive.
+  if (uploadType === 'image/jpeg') {
     const dataUrl = await compressImage(file);
     if (dataUrl) {
       const res = await fetch(dataUrl);
@@ -880,30 +892,18 @@ async function uploadAttachment(file) {
     }
   }
 
-  if (uploadBlob.size > maxBytes) {
-    throw new Error(`حجم الملف "${file.name}" أكبر من ${MAX_FILE_MB} ميجا`);
-  }
-
-  const sessionRes = await apiCall({ action: 'createUpload', name: uploadName, mime: uploadType }, 30000);
-  if (!sessionRes.ok) throw new Error(sessionRes.error || 'تعذر بدء رفع الملف');
-
-  const putRes = await fetch(sessionRes.uploadUrl, {
-    method: 'PUT',
-    headers: { 'Content-Type': uploadType },
-    body: uploadBlob
+  if (uploadBlob.size > maxBytes) throw new Error(`حجم الملف "${file.name}" أكبر من ${MAX_FILE_MB} ميجا`);
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('تعذرت قراءة الملف'));
+    reader.readAsDataURL(uploadBlob);
   });
-  if (!putRes.ok) {
-    let detail = '';
-    try { detail = await putRes.text(); } catch (_) {}
-    throw new Error('فشل رفع الملف (' + putRes.status + ')' + (detail ? '' : ''));
-  }
-
-  const info = await putRes.json();
-  const fileId = info && info.id;
+  const base64 = String(dataUrl).split(',')[1] || '';
+  const uploaded = await apiCall({ action: 'uploadAttachment', name: uploadName, mime: uploadType, data: base64 }, 120000);
+  if (!uploaded.ok) throw new Error(uploaded.error || 'تعذر رفع الملف');
+  const fileId = uploaded.fileId;
   if (!fileId) throw new Error('لم يتم استلام معرف الملف بعد الرفع');
-
-  const fin = await apiCall({ action: 'finalizeUpload', fileId: fileId }, 30000);
-  if (!fin.ok) console.warn('finalizeUpload:', fin.error);
 
   return {
     name: uploadName,
@@ -912,6 +912,26 @@ async function uploadAttachment(file) {
     isLink: true,
     data: 'https://drive.google.com/file/d/' + fileId + '/view?usp=drivesdk'
   };
+}
+
+function openAttachment(button) {
+  const url = button.dataset.url || '';
+  const type = button.dataset.type || '';
+  if (type.startsWith('image/')) {
+    const fileId = button.dataset.fileId || '';
+    $('imageViewerImage').src = fileId ? ('https://drive.google.com/uc?export=view&id=' + encodeURIComponent(fileId)) : url;
+    $('imageViewer').classList.remove('hidden', 'zoomed');
+    document.body.style.overflow = 'hidden';
+  } else {
+    window.open(url, '_blank', 'noopener');
+  }
+}
+
+function closeImageViewer(event) {
+  if (event && event.target !== $('imageViewer') && event.target !== $('imageViewerImage')) return;
+  $('imageViewer').classList.add('hidden', 'zoomed');
+  $('imageViewerImage').src = '';
+  document.body.style.overflow = '';
 }
 
 async function addVisit() {
@@ -966,7 +986,7 @@ function renderMine() {
       <h3>${esc(v.org)} <span class="badge ${v.date === today ? '' : 'gray'}">${esc(v.date)} ${v.day ? '— ' + esc(v.day) : ''}</span></h3>
       ${v.purpose ? `<p><b>الغرض:</b> ${esc(v.purpose)}</p>` : ''}
       <div class="actions">
-        ${(v.attachments || []).map(a => `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📎 ${esc(displayFileName(a.name))}</button>`).join('')}
+        ${(v.attachments || []).map(a => `<button class="view-file" data-url="${esc(a.data)}" data-type="${esc(a.type)}" data-file-id="${esc(a.fileId || '')}" onclick="openAttachment(this)">📎 ${esc(displayFileName(a.name))}</button>`).join('')}
         <button class="secondary small" data-id="${esc(v.id)}" onclick="openEditVisit(this.dataset.id)">✏️ تعديل الزيارة</button>
       </div>
     </div>`).join('');
@@ -983,7 +1003,7 @@ function openEditVisit(id) {
   $('editFiles').value = '';
   updateEditDay();
   $('editCurrentFiles').innerHTML = (v.attachments || []).length
-    ? (v.attachments || []).map(a => `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📎 ${esc(displayFileName(a.name))}</button>`).join('')
+    ? (v.attachments || []).map(a => `<button class="view-file" data-url="${esc(a.data)}" data-type="${esc(a.type)}" data-file-id="${esc(a.fileId || '')}" onclick="openAttachment(this)">📎 ${esc(displayFileName(a.name))}</button>`).join('')
     : '<span class="hint">لا يوجد مرفق حالي</span>';
   setStatus('editStatus', '', '');
   $('editVisitModal').classList.remove('hidden');
@@ -1095,7 +1115,7 @@ function renderAdminList() {
       <p><b>الموجّه:</b> ${esc(v.name)} — ${esc(v.job)}</p>
       <p><b>نوع الزيارة:</b> ${esc(v.purpose)}</p>
       <div class="actions">
-        ${(v.attachments || []).map(a => `<button class="view-file" onclick="window.open('${esc(a.data)}','_blank')">📎 ${esc(displayFileName(a.name))}</button>`).join('')}
+        ${(v.attachments || []).map(a => `<button class="view-file" data-url="${esc(a.data)}" data-type="${esc(a.type)}" data-file-id="${esc(a.fileId || '')}" onclick="openAttachment(this)">📎 ${esc(displayFileName(a.name))}</button>`).join('')}
         ${isManager ? `<button class="danger small" onclick="deleteVisit('${esc(v.id)}')">🗑️ حذف نهائي</button>` : ''}
       </div>
     </div>`).join('');
