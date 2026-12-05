@@ -261,6 +261,14 @@
   .visit h3 { font-size: 14px; color: var(--ink); margin-bottom: 6px; font-weight: 700; }
   .visit p { font-size: 12.5px; margin: 3px 0; color: #475569; }
   .files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .attachment-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .attachment-actions button { margin: 0; padding: 10px 8px; font-size: 13px; }
+  .attachment-actions button.pick-files { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; box-shadow: none; }
+  .attachment-actions button.pick-camera { background: var(--brand-soft); color: var(--brand); border: 1px solid #bfe3dc; box-shadow: none; }
+  .attachment-queue { display: flex; flex-direction: column; gap: 6px; margin-top: 9px; }
+  .attachment-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 7px 9px; background: #f7faf8; border: 1px solid var(--line); border-radius: 9px; font-size: 12px; }
+  .attachment-item .file-name { min-width: 0; overflow-wrap: anywhere; color: var(--ink); }
+  .attachment-item button { flex: 0 0 30px; width: 30px; height: 30px; margin: 0; padding: 0; border-radius: 8px; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; box-shadow: none; }
   .empty { text-align: center; color: #94a3b8; padding: 22px; font-size: 13px; }
 
   .badge { display: inline-block; background: var(--brand); color: #fff; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; }
@@ -563,8 +571,14 @@
       <div class="day-display" id="dayDisplay"></div>
       <div id="dateMsg"></div>
       <label>تقرير الزيارة (صورة أو PDF) <span style="color:#c0392b;">*إجباري</span></label>
-  <input type="file" id="files" accept="image/jpeg,image/png,application/pdf" multiple onchange="validateAttachmentSelection(this, 'sendStatus')">
-      <p class="hint">حتى 3 مرفقات لكل زيارة، بحد أقصى 10 ميجا للملف الواحد.</p>
+      <input type="file" id="files" class="hidden" accept="image/jpeg,image/png,application/pdf" multiple onchange="queueAttachmentSelection(this, 'add')">
+      <input type="file" id="cameraFiles" class="hidden" accept="image/jpeg,image/png" capture="environment" onchange="queueAttachmentSelection(this, 'add')">
+      <div class="attachment-actions">
+        <button type="button" class="pick-files" onclick="$('files').click()">📎 اختيار صور أو PDF</button>
+        <button type="button" class="pick-camera" onclick="$('cameraFiles').click()">📷 التقاط صورة</button>
+      </div>
+      <div id="addAttachmentQueue" class="attachment-queue"></div>
+      <p class="hint">يمكن التقاط الصور واحدة تلو الأخرى أو اختيار عدة ملفات، حتى 3 مرفقات إجمالًا. الحد الأقصى 10 ميجا للملف الواحد.</p>
       <button id="saveVisitBtn" onclick="addVisit()">💾 حفظ وإرسال الزيارة</button>
       <div id="sendStatus"></div>
     </div>
@@ -685,8 +699,14 @@
     <label>المرفقات الحالية</label>
     <div class="files" id="editCurrentFiles"></div>
     <label>استبدال المرفق (اختياري)</label>
-    <input type="file" id="editFiles" accept="image/jpeg,image/png,application/pdf" multiple onchange="validateAttachmentSelection(this, 'editStatus')">
-    <p class="hint">إذا لم تختر ملفًا جديدًا تبقى المرفقات الحالية. عند الاستبدال يمكنك اختيار حتى 3 مرفقات، بحد أقصى 10 ميجا للملف الواحد.</p>
+    <input type="file" id="editFiles" class="hidden" accept="image/jpeg,image/png,application/pdf" multiple onchange="queueAttachmentSelection(this, 'edit')">
+    <input type="file" id="editCameraFiles" class="hidden" accept="image/jpeg,image/png" capture="environment" onchange="queueAttachmentSelection(this, 'edit')">
+    <div class="attachment-actions">
+      <button type="button" class="pick-files" onclick="$('editFiles').click()">📎 اختيار صور أو PDF</button>
+      <button type="button" class="pick-camera" onclick="$('editCameraFiles').click()">📷 التقاط صورة</button>
+    </div>
+    <div id="editAttachmentQueue" class="attachment-queue"></div>
+    <p class="hint">إذا لم تضف مرفقًا جديدًا تبقى الحالية. أول مرفق جديد يستبدلها، ويمكن إضافة صور أخرى حتى 3 مرفقات إجمالًا.</p>
     <button id="saveEditBtn" onclick="saveVisitEdit()">💾 حفظ التعديلات</button>
     <button class="secondary" onclick="closeEditVisit()">إلغاء</button>
     <div id="editStatus"></div>
@@ -717,6 +737,7 @@ const MAX_FILE_MB = 10;
 const MAX_ATTACHMENTS = 3;
 const WELCOME_DURATION_MS = 10 * 1000;
 let session = null, myVisits = [], adminVisits = [], guidesList = [], activeTab = '', editingVisit = null;
+let pendingAttachments = { add: [], edit: [] };
 let lastActivityAt = 0, lastActivityWriteAt = 0, idleWarningTimer = null, idleLogoutTimer = null;
 let welcomeTimer = null;
 
@@ -727,13 +748,48 @@ function dayName(dateStr) { if (!dateStr) return ''; const days = ['الأحد',
 function norm(s) { return String(s == null ? '' : s).replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, '').trim(); }
 function displayFileName(name) { const n = String(name || '').trim(); if (!n) return 'المرفق'; if (n === 'التقرير' || n === 'المرفق' || /^(التقرير|المرفق) \d+$/.test(n)) return n; return /\.pdf$/i.test(n) ? 'التقرير' : 'المرفق'; }
 
-function validateAttachmentSelection(input, statusId) {
-  if (input.files && input.files.length > MAX_ATTACHMENTS) {
-    setStatus(statusId, 'err', `❌ الحد الأقصى ${MAX_ATTACHMENTS} مرفقات لكل زيارة.`);
-    return false;
+function renderAttachmentQueue(mode) {
+  const queueId = mode === 'edit' ? 'editAttachmentQueue' : 'addAttachmentQueue';
+  const queue = pendingAttachments[mode];
+  $(queueId).innerHTML = queue.map((file, index) => `
+    <div class="attachment-item">
+      <span class="file-name">${file.type.startsWith('image/') ? '🖼️' : '📄'} ${esc(file.name || 'مرفق')}</span>
+      <button type="button" aria-label="حذف ${esc(file.name || 'المرفق')} من الاختيار" onclick="removeQueuedAttachment('${mode}', ${index})">✕</button>
+    </div>`).join('');
+}
+
+function queueAttachmentSelection(input, mode) {
+  const selected = Array.from(input.files || []);
+  input.value = '';
+  if (!selected.length) return;
+
+  const statusId = mode === 'edit' ? 'editStatus' : 'sendStatus';
+  const supported = selected.filter(file => ['image/jpeg', 'image/png', 'application/pdf'].includes((file.type || '').toLowerCase()));
+  if (supported.length !== selected.length) {
+    setStatus(statusId, 'err', '❌ نوع الملف غير مدعوم. اختر JPG أو PNG أو PDF.');
+    return;
   }
-  setStatus(statusId, '', '');
-  return true;
+
+  const remaining = MAX_ATTACHMENTS - pendingAttachments[mode].length;
+  if (remaining <= 0) {
+    setStatus(statusId, 'err', `❌ وصلت للحد الأقصى: ${MAX_ATTACHMENTS} مرفقات. احذف ملفًا من القائمة لإضافة غيره.`);
+    return;
+  }
+  const accepted = supported.slice(0, remaining);
+  pendingAttachments[mode].push(...accepted);
+  renderAttachmentQueue(mode);
+  if (accepted.length < supported.length) {
+    setStatus(statusId, 'err', `⚠️ أُضيف ${accepted.length} فقط؛ الحد الأقصى ${MAX_ATTACHMENTS} مرفقات إجمالًا.`);
+  } else {
+    setStatus(statusId, '', '');
+  }
+}
+
+function removeQueuedAttachment(mode, index) {
+  pendingAttachments[mode].splice(index, 1);
+  renderAttachmentQueue(mode);
+  const statusId = mode === 'edit' ? 'editStatus' : 'sendStatus';
+  if (!pendingAttachments[mode].length) setStatus(statusId, '', '');
 }
 
 function scheduleIdleTimers() {
@@ -1107,17 +1163,17 @@ function attachmentControl(a) {
 }
 
 async function addVisit() {
-  const org = $('org').value.trim(), purpose = $('purpose').value.trim(), date = $('date').value, fileInput = $('files'), btn = $('saveVisitBtn');
+  const org = $('org').value.trim(), purpose = $('purpose').value.trim(), date = $('date').value, btn = $('saveVisitBtn');
   if (!org) { alert('أدخل اسم المدرسة'); return; }
   if (!date) { alert('اختر التاريخ'); return; }
-  if (!fileInput.files || fileInput.files.length === 0) { alert('⚠️ برجاء إرفاق تقرير الزيارة.'); return; }
+  if (!pendingAttachments.add.length) { alert('⚠️ برجاء إرفاق تقرير الزيارة.'); return; }
   const dailyLimit = session && session.user && session.user.role === ROLE_SUPER ? 2 : 1;
   if (myVisits.filter(v => v.date === date).length >= dailyLimit) {
     setStatus('sendStatus', 'err', `❌ الحد المسموح لك ${dailyLimit} زيارة في اليوم. يمكنك تعديل الزيارات المسجلة من قائمة زياراتي.`);
     return;
   }
 
-  const files = Array.from(fileInput.files);
+  const files = pendingAttachments.add.slice();
   if (files.length > MAX_ATTACHMENTS) {
     setStatus('sendStatus', 'err', `❌ الحد الأقصى ${MAX_ATTACHMENTS} مرفقات لكل زيارة.`);
     return;
@@ -1150,7 +1206,9 @@ async function addVisit() {
       return;
     }
     setStatus('sendStatus', 'ok', '✅ تم حفظ الزيارة بنجاح');
-    $('org').value = ''; $('purpose').value = ''; $('files').value = '';
+    $('org').value = ''; $('purpose').value = '';
+    pendingAttachments.add = [];
+    renderAttachmentQueue('add');
     await loadMyVisits();
   } catch (err) {
     setStatus('sendStatus', 'err', '❌ ' + err.message);
@@ -1184,6 +1242,9 @@ function openEditVisit(id) {
   $('editPurpose').value = v.purpose || '';
   $('editDate').value = v.date || '';
   $('editFiles').value = '';
+  $('editCameraFiles').value = '';
+  pendingAttachments.edit = [];
+  renderAttachmentQueue('edit');
   updateEditDay();
   $('editCurrentFiles').innerHTML = (v.attachments || []).length
     ? (v.attachments || []).map(attachmentControl).join('')
@@ -1197,6 +1258,8 @@ function closeEditVisit() {
   $('editVisitModal').classList.add('hidden');
   document.body.style.overflow = '';
   editingVisit = null;
+  pendingAttachments.edit = [];
+  renderAttachmentQueue('edit');
 }
 
 function updateEditDay() {
@@ -1213,11 +1276,10 @@ async function saveVisitEdit() {
   if (!date) { setStatus('editStatus', 'err', '❌ اختر التاريخ'); return; }
   if (date > todayIso()) { setStatus('editStatus', 'err', '❌ لا يمكن اختيار تاريخ مستقبلي'); return; }
 
-  const fileInput = $('editFiles');
   const hasCurrentFiles = (editingVisit.attachments || []).length > 0;
-  if (!hasCurrentFiles && !(fileInput.files && fileInput.files.length)) { setStatus('editStatus', 'err', '⚠️ برجاء إرفاق تقرير الزيارة.'); return; }
+  if (!hasCurrentFiles && !pendingAttachments.edit.length) { setStatus('editStatus', 'err', '⚠️ برجاء إرفاق تقرير الزيارة.'); return; }
 
-  const files = Array.from(fileInput.files || []);
+  const files = pendingAttachments.edit.slice();
   if (files.length > MAX_ATTACHMENTS) {
     setStatus('editStatus', 'err', `❌ الحد الأقصى ${MAX_ATTACHMENTS} مرفقات جديدة لكل زيارة.`);
     return;
