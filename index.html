@@ -1330,7 +1330,9 @@ function csvValue(value) {
 }
 
 function downloadCsv(filename, rows) {
-  const content = '\uFEFF' + rows.map(row => row.map(csvValue).join(',')).join('\r\n');
+  // Excel may use a regional list separator different from comma. This directive
+  // tells Excel which delimiter to use when opening the CSV directly.
+  const content = '\uFEFFsep=,\r\n' + rows.map(row => row.map(csvValue).join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
@@ -1373,8 +1375,8 @@ function reportFilterCaption() {
   return parts.length ? parts.join(' | ') : 'جميع الزيارات';
 }
 
-function reportTable(headers, rows) {
-  return `<table><thead><tr>${headers.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+function reportTable(headers, rows, className = '') {
+  return `<table class="report-table ${className}"><thead><tr>${headers.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 
 function openReportForPrint(title, sections, pageOrientation) {
@@ -1383,7 +1385,7 @@ function openReportForPrint(title, sections, pageOrientation) {
   const sectionHtml = sections.map((s, i) => `<section class="report-section ${i ? 'new-page' : ''}">${s}</section>`).join('');
   win.document.open();
   win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
-    *{box-sizing:border-box}body{font-family:Arial,Tahoma,sans-serif;color:#20352b;margin:24px;font-size:12px}h1{color:#1d7c5d;text-align:center;font-size:21px;margin:0 0 5px}.subtitle{text-align:center;color:#647568;margin:0 0 18px}.mentor-head{padding:9px 12px;margin:0 0 10px;background:#eaf3e6;border-right:4px solid #58a96b;border-radius:6px}h2{font-size:15px;margin:0 0 3px;color:#245b43}.mentor-head p{margin:0;color:#586b5e}table{width:100%;border-collapse:collapse;margin:0 0 14px}th,td{border:1px solid #bdcfc1;padding:8px;text-align:right;vertical-align:top}th{background:#e8f1df;color:#285c43}tbody tr:nth-child(even){background:#f7faf5}.foot{margin-top:14px;color:#748277;font-size:10px}.new-page{break-before:page;page-break-before:always}@page{size:A4 ${pageOrientation};margin:12mm}@media print{body{margin:0}.new-page{break-before:page;page-break-before:always}}
+    *{box-sizing:border-box}body{font-family:Arial,Tahoma,sans-serif;color:#20352b;margin:16px;font-size:12px}h1{color:#1d7c5d;text-align:center;font-size:18px;margin:0 0 5px}.subtitle{text-align:center;color:#647568;margin:0 0 14px;font-size:12px}.mentor-head{padding:7px 10px;margin:0 0 8px;background:#eaf3e6;border-right:4px solid #58a96b;border-radius:6px}h2{font-size:14px;margin:0 0 3px;color:#245b43}.mentor-head p{margin:0;color:#586b5e;font-size:12px}.report-table{width:100%;table-layout:fixed;border-collapse:collapse;margin:0 0 12px;font-size:12px;line-height:1.45}.report-table th,.report-table td{border:1px solid #bdcfc1;padding:5px 6px;text-align:right;vertical-align:top;overflow-wrap:anywhere;word-break:normal}.report-table th{background:#e8f1df;color:#285c43;font-size:12px}.school-report th:nth-child(1),.school-report td:nth-child(1){width:17%}.school-report th:nth-child(2),.school-report td:nth-child(2){width:27%}.school-report th:nth-child(3),.school-report td:nth-child(3){width:36%}.school-report th:nth-child(4),.school-report td:nth-child(4){width:20%}.mentor-report th:nth-child(1),.mentor-report td:nth-child(1){width:8%;text-align:center}.mentor-report th:nth-child(2),.mentor-report td:nth-child(2){width:34%}.mentor-report th:nth-child(3),.mentor-report td:nth-child(3){width:36%}.mentor-report th:nth-child(4),.mentor-report td:nth-child(4){width:22%}.report-table tr{break-inside:avoid;page-break-inside:avoid}tbody tr:nth-child(even){background:#f7faf5}.foot{margin-top:12px;color:#748277;font-size:10px}.new-page{break-before:page;page-break-before:always}@page{size:A4 ${pageOrientation};margin:10mm}@media print{body{margin:0}.new-page{break-before:page;page-break-before:always}}
     </style></head><body><h1>${esc(title)}</h1><p class="subtitle">${esc(reportFilterCaption())} — تاريخ الإصدار: ${esc(formatReportDate(todayIso()))}</p>${sectionHtml}<div class="foot">تم إنشاء التقرير من سجل زيارات الموجّهين.</div><script>window.onload=function(){setTimeout(function(){window.print()},300)};<\/script></body></html>`);
   win.document.close();
 }
@@ -1399,7 +1401,7 @@ function printSchoolReport() {
   const groups = getSchoolReportGroups(getFiltered());
   if (!groups.length) { alert('لا توجد زيارات مطابقة للفلاتر لإعداد التقرير.'); return; }
   const rows = groups.map(g => [g.edu, g.org, g.dates.map(formatReportDate).join('، '), g.name]);
-  openReportForPrint('تقرير زيارات المدارس', [reportTable(['الإدارة', 'اسم المدرسة', 'تواريخ الزيارات', 'الموجّه'], rows)], 'landscape');
+  openReportForPrint('تقرير زيارات المدارس', [reportTable(['الإدارة', 'اسم المدرسة', 'تواريخ الزيارات', 'الموجّه'], rows, 'school-report')], 'portrait');
 }
 
 function downloadMentorReport() {
@@ -1418,7 +1420,7 @@ function downloadMentorReport() {
 function printMentorReport() {
   const groups = getMentorReportGroups(getFiltered());
   if (!groups.length) { alert('لا توجد زيارات مطابقة للفلاتر لإعداد التقرير.'); return; }
-  const sections = groups.map(g => `<div class="mentor-head"><h2>${esc(g.name)}</h2><p>الإدارة: ${esc(g.edu)}</p></div>${reportTable(['م', 'اسم المدرسة', 'نوع الزيارة', 'تاريخ الزيارة'], g.visits.map((v, i) => [i + 1, v.org || '', v.purpose || '', formatReportDate(v.date)]))}`);
+  const sections = groups.map(g => `<div class="mentor-head"><h2>${esc(g.name)}</h2><p>الإدارة: ${esc(g.edu)}</p></div>${reportTable(['م', 'اسم المدرسة', 'نوع الزيارة', 'تاريخ الزيارة'], g.visits.map((v, i) => [i + 1, v.org || '', v.purpose || '', formatReportDate(v.date)]), 'mentor-report')}`);
   openReportForPrint('تقرير زيارات الموجّهين', sections, 'portrait');
 }
 
