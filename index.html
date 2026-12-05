@@ -612,7 +612,7 @@
           <h4>تقرير المدارس</h4>
           <p>الإدارة، المدرسة، تواريخ الزيارات، والموجّه حسب الفلاتر الحالية.</p>
           <div class="btn-row">
-            <button onclick="downloadSchoolReport()">⬇️ Excel (CSV)</button>
+            <button onclick="downloadSchoolReport()">⬇️ Excel (XLSX)</button>
             <button class="secondary" onclick="printSchoolReport()">🖨️ PDF / طباعة</button>
           </div>
         </div>
@@ -620,7 +620,7 @@
           <h4>تقرير الموجّهين</h4>
           <p>تفاصيل زيارات كل موجّه وإدارته حسب نتائج البحث والفلاتر الحالية.</p>
           <div class="btn-row">
-            <button onclick="downloadMentorReport()">⬇️ Excel (CSV)</button>
+            <button onclick="downloadMentorReport()">⬇️ Excel (XLSX)</button>
             <button class="secondary" onclick="printMentorReport()">🖨️ PDF / طباعة</button>
           </div>
         </div>
@@ -704,6 +704,7 @@
   </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbxjip97R8ve0wv611D7qZjSIVHdbWRbiinspAOJwRaM-RnHNZepbqcEvDsfbQZgF8TOuA/exec';
 const LS_SESSION = 'visits_session_v2';
@@ -1323,17 +1324,104 @@ function formatReportDate(date) {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : String(date || '—');
 }
 
-function csvValue(value) {
-  let s = String(value == null ? '' : value);
-  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
-  return '"' + s.replace(/"/g, '""') + '"';
+function createReportWorkbook() {
+  if (!window.ExcelJS) {
+    alert('تعذر تحميل مكتبة Excel. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.');
+    return null;
+  }
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'سجل زيارات الموجهين';
+  workbook.created = new Date();
+  return workbook;
 }
 
-function downloadCsv(filename, rows) {
-  // Excel may use a regional list separator different from comma. This directive
-  // tells Excel which delimiter to use when opening the CSV directly.
-  const content = '\uFEFFsep=,\r\n' + rows.map(row => row.map(csvValue).join(',')).join('\r\n');
-  const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
+async function downloadWorkbook(workbook, filename) {
+  if (!workbook) return;
+  try {
+    const buffer = await workbook.xlsx.writeBuffer();
+    const url = URL.createObjectURL(new Blob([buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    }));
+    triggerDownload(url, filename);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) {
+    console.error('Excel export failed:', error);
+    alert('تعذر إنشاء ملف Excel. أعد المحاولة، وإذا استمرت المشكلة حدّث الصفحة.');
+  }
+}
+
+function styleExcelHeader(row) {
+  row.height = 27;
+  row.eachCell(cell => {
+    cell.font = { name: 'Arial', size: 12, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D7C5D' } };
+    cell.alignment = { horizontal: 'right', vertical: 'middle', wrapText: true };
+    cell.border = { bottom: { style: 'medium', color: { argb: 'FF145A43' } } };
+  });
+}
+
+function styleExcelDataRows(worksheet, firstRow) {
+  for (let rowNumber = firstRow; rowNumber <= worksheet.rowCount; rowNumber++) {
+    const row = worksheet.getRow(rowNumber);
+    row.alignment = { horizontal: 'right', vertical: 'top', wrapText: true };
+    row.eachCell(cell => {
+      cell.font = { name: 'Arial', size: 12, color: { argb: 'FF20352B' } };
+      cell.alignment = { horizontal: 'right', vertical: 'top', wrapText: true };
+      cell.border = {
+        bottom: { style: 'thin', color: { argb: 'FFDCE8DC' } },
+        left: { style: 'thin', color: { argb: 'FFDCE8DC' } },
+        right: { style: 'thin', color: { argb: 'FFDCE8DC' } }
+      };
+      if (rowNumber % 2 === 1) {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF4F8F1' } };
+      }
+    });
+  }
+}
+
+function setReportPageLayout(worksheet) {
+  worksheet.pageSetup = {
+    paperSize: 9,
+    orientation: 'portrait',
+    fitToPage: true,
+    fitToWidth: 1,
+    fitToHeight: 0,
+    margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 }
+  };
+}
+
+function safeWorksheetName(value, usedNames) {
+  const base = String(value || 'تقرير').replace(/[\\/*?:\[\]]/g, ' ').trim().slice(0, 31) || 'تقرير';
+  let name = base;
+  let suffixNumber = 2;
+  while (usedNames.has(name.toLocaleLowerCase())) {
+    const suffix = ` (${suffixNumber++})`;
+    name = base.slice(0, 31 - suffix.length) + suffix;
+  }
+  usedNames.add(name.toLocaleLowerCase());
+  return name;
+}
+
+function setReportTitle(cell) {
+  cell.font = { name: 'Arial', size: 16, bold: true, color: { argb: 'FF1D7C5D' } };
+  cell.alignment = { horizontal: 'right', vertical: 'middle' };
+}
+
+function setReportMetadataRow(row) {
+  row.height = 23;
+  row.eachCell(cell => {
+    cell.font = { name: 'Arial', size: 12, bold: true, color: { argb: 'FF20352B' } };
+    cell.alignment = { horizontal: 'right', vertical: 'middle', wrapText: true };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE7F3E8' } };
+  });
+}
+
+function makeReportInfoLine(cell) {
+  cell.font = { name: 'Arial', size: 10, italic: true, color: { argb: 'FF687C6D' } };
+  cell.alignment = { horizontal: 'right', vertical: 'middle', wrapText: true };
+}
+
+function triggerDownload(url, filename) {
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
@@ -1393,8 +1481,41 @@ function openReportForPrint(title, sections, pageOrientation) {
 function downloadSchoolReport() {
   const groups = getSchoolReportGroups(getFiltered());
   if (!groups.length) { alert('لا توجد زيارات مطابقة للفلاتر لإعداد التقرير.'); return; }
-  const rows = [['الإدارة', 'اسم المدرسة', 'تواريخ الزيارات', 'الموجّه'], ...groups.map(g => [g.edu, g.org, g.dates.map(formatReportDate).join('، '), g.name])];
-  downloadCsv('school-visits-' + todayIso() + '.csv', rows);
+  const workbook = createReportWorkbook();
+  if (!workbook) return;
+  const worksheet = workbook.addWorksheet('تقرير المدارس');
+  worksheet.views = [{ rightToLeft: true, state: 'frozen', ySplit: 4, activeCell: 'A5' }];
+  worksheet.columns = [
+    { key: 'edu', width: 23 },
+    { key: 'school', width: 38 },
+    { key: 'dates', width: 34 },
+    { key: 'mentor', width: 32 }
+  ];
+  worksheet.mergeCells('A1:D1');
+  worksheet.getCell('A1').value = 'تقرير زيارات المدارس';
+  worksheet.getCell('A1').alignment = { horizontal: 'right', vertical: 'middle' };
+  setReportTitle(worksheet.getCell('A1'));
+  worksheet.getRow(1).height = 32;
+  worksheet.mergeCells('A2:D2');
+  worksheet.getCell('A2').value = reportFilterCaption();
+  makeReportInfoLine(worksheet.getCell('A2'));
+  worksheet.getRow(2).height = 24;
+  worksheet.mergeCells('A3:D3');
+  worksheet.getCell('A3').value = 'تاريخ الإصدار: ' + formatReportDate(todayIso());
+  makeReportInfoLine(worksheet.getCell('A3'));
+  worksheet.getRow(3).height = 22;
+  worksheet.addRow(['الإدارة', 'اسم المدرسة', 'تواريخ الزيارات', 'الموجّه']);
+  styleExcelHeader(worksheet.getRow(4));
+  groups.forEach(group => worksheet.addRow([
+    group.edu,
+    group.org,
+    group.dates.map(formatReportDate).join('، '),
+    group.name
+  ]));
+  styleExcelDataRows(worksheet, 5);
+  worksheet.autoFilter = { from: 'A4', to: 'D' + worksheet.rowCount };
+  setReportPageLayout(worksheet);
+  downloadWorkbook(workbook, 'school-visits-' + todayIso() + '.xlsx');
 }
 
 function printSchoolReport() {
@@ -1407,14 +1528,43 @@ function printSchoolReport() {
 function downloadMentorReport() {
   const groups = getMentorReportGroups(getFiltered());
   if (!groups.length) { alert('لا توجد زيارات مطابقة للفلاتر لإعداد التقرير.'); return; }
-  const rows = [];
-  groups.forEach((g, index) => {
-    if (index) rows.push(['', '', '', '']);
-    rows.push(['اسم الموجّه', g.name, 'الإدارة', g.edu]);
-    rows.push(['م', 'اسم المدرسة', 'نوع الزيارة', 'تاريخ الزيارة']);
-    g.visits.forEach((v, i) => rows.push([i + 1, v.org, v.purpose, formatReportDate(v.date)]));
+  const workbook = createReportWorkbook();
+  if (!workbook) return;
+  const usedNames = new Set();
+  groups.forEach(group => {
+    const worksheetName = safeWorksheetName(group.name + ' - ' + group.edu, usedNames);
+    const worksheet = workbook.addWorksheet(worksheetName);
+    worksheet.views = [{ rightToLeft: true, state: 'frozen', ySplit: 4, activeCell: 'A5' }];
+    worksheet.columns = [
+      { key: 'number', width: 8 },
+      { key: 'school', width: 40 },
+      { key: 'purpose', width: 34 },
+      { key: 'date', width: 17 }
+    ];
+    worksheet.mergeCells('A1:D1');
+    worksheet.getCell('A1').value = 'تقرير زيارات الموجّهين';
+    worksheet.getCell('A1').alignment = { horizontal: 'right', vertical: 'middle' };
+    setReportTitle(worksheet.getCell('A1'));
+    worksheet.getRow(1).height = 32;
+    worksheet.getRow(2).values = ['اسم الموجّه', group.name, 'الإدارة', group.edu];
+    setReportMetadataRow(worksheet.getRow(2));
+    worksheet.mergeCells('A3:D3');
+    worksheet.getCell('A3').value = reportFilterCaption() + ' — تاريخ الإصدار: ' + formatReportDate(todayIso());
+    makeReportInfoLine(worksheet.getCell('A3'));
+    worksheet.getRow(3).height = 24;
+    worksheet.addRow(['م', 'اسم المدرسة', 'نوع الزيارة', 'تاريخ الزيارة']);
+    styleExcelHeader(worksheet.getRow(4));
+    group.visits.forEach((visit, index) => worksheet.addRow([
+      index + 1,
+      visit.org || '',
+      visit.purpose || '',
+      formatReportDate(visit.date)
+    ]));
+    styleExcelDataRows(worksheet, 5);
+    worksheet.autoFilter = { from: 'A4', to: 'D' + worksheet.rowCount };
+    setReportPageLayout(worksheet);
   });
-  downloadCsv('mentor-visits-' + todayIso() + '.csv', rows);
+  downloadWorkbook(workbook, 'mentor-visits-' + todayIso() + '.xlsx');
 }
 
 function printMentorReport() {
