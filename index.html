@@ -275,6 +275,18 @@
   .attachment-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 7px 9px; background: #f7faf8; border: 1px solid var(--line); border-radius: 9px; font-size: 12px; }
   .attachment-item .file-name { min-width: 0; overflow-wrap: anywhere; color: var(--ink); }
   .attachment-item button { flex: 0 0 30px; width: 30px; height: 30px; margin: 0; padding: 0; border-radius: 8px; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; box-shadow: none; }
+  .modal.camera-modal { z-index: 250; }
+  .camera-stage { position: relative; margin-top: 10px; width: 100%; aspect-ratio: 3 / 4; max-height: 52vh; background: #0f172a; border-radius: 14px; overflow: hidden; display: grid; place-items: center; }
+  .camera-stage video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .camera-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; text-align: center; color: #e2e8f0; font-size: 13px; line-height: 1.8; background: rgba(15, 23, 42, .82); }
+  .camera-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; margin-top: 10px; }
+  .camera-shots:empty { display: none; }
+  .camera-shot { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #f1f5f9; }
+  .camera-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .camera-shot button { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; margin: 0; padding: 0; border-radius: 50%; background: rgba(220, 38, 38, .92); color: #fff; border: 0; font-size: 12px; line-height: 1; box-shadow: none; }
+  .camera-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .camera-actions button { margin: 0; }
+  .camera-actions button.finish { grid-column: 1 / -1; }
   .empty { text-align: center; color: #94a3b8; padding: 22px; font-size: 13px; }
 
   .badge { display: inline-block; background: var(--brand); color: #fff; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; }
@@ -580,11 +592,11 @@
       <input type="file" id="files" class="hidden" accept="image/jpeg,image/png,application/pdf" multiple onchange="queueAttachmentSelection(this, 'add')">
       <input type="file" id="cameraFiles" class="hidden" accept="image/jpeg,image/png" capture="environment" onchange="queueAttachmentSelection(this, 'add')">
       <div class="attachment-actions">
-        <button type="button" class="pick-files" onclick="$('files').click()">📎 اختيار صور أو PDF</button>
-        <button type="button" class="pick-camera" onclick="$('cameraFiles').click()">📷 التقاط صورة</button>
+        <button type="button" class="pick-files" onclick="pickAttachmentFiles('add')">📎 اختيار صور أو PDF من الجهاز</button>
+        <button type="button" class="pick-camera" onclick="openCamera('add')">📷 التقاط صور بالكاميرا</button>
       </div>
       <div id="addAttachmentQueue" class="attachment-queue"></div>
-      <p class="hint">يمكن التقاط الصور واحدة تلو الأخرى أو اختيار عدة ملفات، حتى 3 مرفقات إجمالًا. الحد الأقصى 10 ميجا للملف الواحد.</p>
+      <p class="hint">اضغط «التقاط صور بالكاميرا» لتصوير أكثر من صورة واحدة، أو «اختيار صور أو PDF» لاختيار ملفات من ذاكرة الجهاز. الحد الأقصى 3 مرفقات إجمالًا و10 ميجا للملف الواحد.</p>
       <button id="saveVisitBtn" onclick="addVisit()">💾 حفظ وإرسال الزيارة</button>
       <div id="sendStatus"></div>
     </div>
@@ -708,14 +720,34 @@
     <input type="file" id="editFiles" class="hidden" accept="image/jpeg,image/png,application/pdf" multiple onchange="queueAttachmentSelection(this, 'edit')">
     <input type="file" id="editCameraFiles" class="hidden" accept="image/jpeg,image/png" capture="environment" onchange="queueAttachmentSelection(this, 'edit')">
     <div class="attachment-actions">
-      <button type="button" class="pick-files" onclick="$('editFiles').click()">📎 اختيار صور أو PDF</button>
-      <button type="button" class="pick-camera" onclick="$('editCameraFiles').click()">📷 التقاط صورة</button>
+      <button type="button" class="pick-files" onclick="pickAttachmentFiles('edit')">📎 اختيار صور أو PDF من الجهاز</button>
+      <button type="button" class="pick-camera" onclick="openCamera('edit')">📷 التقاط صور بالكاميرا</button>
     </div>
     <div id="editAttachmentQueue" class="attachment-queue"></div>
-    <p class="hint">إذا لم تضف مرفقًا جديدًا تبقى الحالية. أول مرفق جديد يستبدلها، ويمكن إضافة صور أخرى حتى 3 مرفقات إجمالًا.</p>
+    <p class="hint">إذا لم تضف مرفقًا جديدًا تبقى الحالية. أول مرفق جديد يستبدلها، ويمكن إضافة حتى 3 مرفقات إجمالًا.</p>
     <button id="saveEditBtn" onclick="saveVisitEdit()">💾 حفظ التعديلات</button>
     <button class="secondary" onclick="closeEditVisit()">إلغاء</button>
     <div id="editStatus"></div>
+  </div>
+</div>
+
+<div class="modal camera-modal hidden" id="cameraModal" role="dialog" aria-modal="true" aria-labelledby="cameraTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="cameraTitle">📷 التقاط صور</h3>
+      <button type="button" class="modal-close" onclick="closeCamera()" aria-label="إغلاق الكاميرا">✕</button>
+    </div>
+    <div class="camera-stage">
+      <video id="cameraVideo" autoplay playsinline muted></video>
+      <div class="camera-msg hidden" id="cameraMsg"></div>
+    </div>
+    <div class="camera-shots" id="cameraShots"></div>
+    <p class="hint" id="cameraHint"></p>
+    <div class="camera-actions">
+      <button type="button" id="cameraShootBtn" onclick="takeCameraShot()">📸 تصوير</button>
+      <button type="button" class="secondary hidden" id="cameraFallbackBtn" onclick="openDeviceCamera()">📱 كاميرا الجهاز</button>
+      <button type="button" class="soft-primary finish" onclick="closeCamera()">✔️ تم — إضافة الصور</button>
+    </div>
   </div>
 </div>
 
@@ -732,7 +764,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script>
-const API = 'https://script.google.com/macros/s/AKfycbxjip97R8ve0wv611D7qZjSIVHdbWRbiinspAOJwRaM-RnHNZepbqcEvDsfbQZgF8TOuA/exec';
+const API = 'https://script.google.com/macros/s/AKfycby1KQ4aZ7Xl3E5zXsHEw7gt-76t07gzoKApV882GO8Jrc_5k7KfP6M8QPa2BxXP1555_g/exec';
 const LS_SESSION = 'visits_session_v2';
 const LS_ACTIVITY = 'visits_last_activity_v1';
 const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
@@ -764,22 +796,21 @@ function renderAttachmentQueue(mode) {
     </div>`).join('');
 }
 
-function queueAttachmentSelection(input, mode) {
-  const selected = Array.from(input.files || []);
-  input.value = '';
-  if (!selected.length) return;
+function queueAttachmentFiles(mode, files) {
+  const selected = Array.from(files || []).filter(Boolean);
+  if (!selected.length) return false;
 
   const statusId = mode === 'edit' ? 'editStatus' : 'sendStatus';
   const supported = selected.filter(file => ['image/jpeg', 'image/png', 'application/pdf'].includes((file.type || '').toLowerCase()));
   if (supported.length !== selected.length) {
     setStatus(statusId, 'err', '❌ نوع الملف غير مدعوم. اختر JPG أو PNG أو PDF.');
-    return;
+    return false;
   }
 
   const remaining = MAX_ATTACHMENTS - pendingAttachments[mode].length;
   if (remaining <= 0) {
     setStatus(statusId, 'err', `❌ وصلت للحد الأقصى: ${MAX_ATTACHMENTS} مرفقات. احذف ملفًا من القائمة لإضافة غيره.`);
-    return;
+    return false;
   }
   const accepted = supported.slice(0, remaining);
   pendingAttachments[mode].push(...accepted);
@@ -789,6 +820,186 @@ function queueAttachmentSelection(input, mode) {
   } else {
     setStatus(statusId, '', '');
   }
+  return accepted.length > 0;
+}
+
+function queueAttachmentSelection(input, mode) {
+  const selected = Array.from(input.files || []);
+  input.value = '';
+  queueAttachmentFiles(mode, selected);
+}
+
+async function pickAttachmentFiles(mode) {
+  const statusId = mode === 'edit' ? 'editStatus' : 'sendStatus';
+  if (pendingAttachments[mode].length >= MAX_ATTACHMENTS) {
+    setStatus(statusId, 'err', `❌ وصلت للحد الأقصى: ${MAX_ATTACHMENTS} مرفقات.`);
+    return;
+  }
+  // مستكشف الملفات الحديث لا يعرض الكاميرا إطلاقًا.
+  if (typeof window.showOpenFilePicker === 'function') {
+    try {
+      const handles = await window.showOpenFilePicker({
+        multiple: true,
+        excludeAcceptAllOption: true,
+        types: [{
+          description: 'صور أو PDF',
+          accept: {
+            'image/jpeg': ['.jpg', '.jpeg'],
+            'image/png': ['.png'],
+            'application/pdf': ['.pdf']
+          }
+        }]
+      });
+      const files = await Promise.all(handles.map(handle => handle.getFile()));
+      queueAttachmentFiles(mode, files);
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  // بديل للمتصفحات الأقدم: حقل ملفات بدون capture (بدون كاميرا مباشرة).
+  $(mode === 'edit' ? 'editFiles' : 'files').click();
+}
+
+let cameraMode = null;
+let cameraStream = null;
+let cameraShots = [];
+
+function cameraLimitReached(mode) {
+  return pendingAttachments[mode].length + cameraShots.length >= MAX_ATTACHMENTS;
+}
+
+function updateCameraUI() {
+  const shootBtn = $('cameraShootBtn');
+  if (!shootBtn) return;
+  const full = cameraMode ? cameraLimitReached(cameraMode) : true;
+  shootBtn.disabled = full || !cameraStream;
+  shootBtn.textContent = full ? '✔️ وصلت للحد الأقصى' : '📸 تصوير';
+  if (cameraMode) {
+    const total = pendingAttachments[cameraMode].length + cameraShots.length;
+    $('cameraHint').textContent = `الصور الملتقطة: ${cameraShots.length} — الإجمالي ${total} من ${MAX_ATTACHMENTS}.`;
+  }
+}
+
+function renderCameraShots() {
+  $('cameraShots').innerHTML = cameraShots.map((url, index) => `
+    <div class="camera-shot">
+      <img src="${url}" alt="صورة ${index + 1}">
+      <button type="button" aria-label="حذف الصورة ${index + 1}" onclick="removeCameraShot(${index})">✕</button>
+    </div>`).join('');
+  updateCameraUI();
+}
+
+function stopCameraStream() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+  }
+  const video = $('cameraVideo');
+  if (video) {
+    try { video.pause(); } catch (_) {}
+    video.srcObject = null;
+  }
+}
+
+async function openCamera(mode) {
+  if (pendingAttachments[mode].length >= MAX_ATTACHMENTS) {
+    setStatus(mode === 'edit' ? 'editStatus' : 'sendStatus', 'err', `❌ وصلت للحد الأقصى: ${MAX_ATTACHMENTS} مرفقات.`);
+    return;
+  }
+  stopCameraStream();
+  cameraMode = mode;
+  cameraShots = [];
+  renderCameraShots();
+  $('cameraModal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  const msg = $('cameraMsg');
+  msg.classList.remove('hidden');
+  msg.textContent = '⏳ جاري تشغيل الكاميرا...';
+  $('cameraFallbackBtn').classList.add('hidden');
+  $('cameraShootBtn').disabled = true;
+
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('unsupported');
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } }
+    });
+    if (cameraMode !== mode || $('cameraModal').classList.contains('hidden')) {
+      stream.getTracks().forEach(track => track.stop());
+      return;
+    }
+    cameraStream = stream;
+    const video = $('cameraVideo');
+    video.srcObject = stream;
+    await video.play().catch(() => {});
+    msg.classList.add('hidden');
+  } catch (err) {
+    stopCameraStream();
+    msg.classList.remove('hidden');
+    msg.textContent = '⚠️ تعذّر تشغيل الكاميرا داخل التطبيق على هذا الجهاز. استخدم زر «📱 كاميرا الجهاز» بالأسفل.';
+    $('cameraFallbackBtn').classList.remove('hidden');
+  }
+  updateCameraUI();
+}
+
+function takeCameraShot() {
+  if (!cameraMode || !cameraStream) return;
+  if (cameraLimitReached(cameraMode)) return;
+  const video = $('cameraVideo');
+  if (!video.videoWidth || !video.videoHeight) return;
+  let width = video.videoWidth, height = video.videoHeight;
+  const maxWidth = 1280;
+  if (width > maxWidth) { height = Math.round(height * maxWidth / width); width = maxWidth; }
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext('2d').drawImage(video, 0, 0, width, height);
+  cameraShots.push(canvas.toDataURL('image/jpeg', 0.88));
+  renderCameraShots();
+}
+
+function removeCameraShot(index) {
+  cameraShots.splice(index, 1);
+  renderCameraShots();
+}
+
+function dataUrlToFile(dataUrl, fileName) {
+  const parts = String(dataUrl).split(',');
+  const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
+  const binary = atob(parts[1] || '');
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new File([bytes], fileName, { type: mime });
+}
+
+function finishCamera() {
+  if (cameraMode && cameraShots.length) {
+    const mode = cameraMode;
+    const stamp = Date.now();
+    const files = cameraShots.map((url, index) => dataUrlToFile(url, `camera-${stamp}-${index + 1}.jpg`));
+    queueAttachmentFiles(mode, files);
+  }
+  closeCamera(false);
+}
+
+function closeCamera(commit) {
+  if (commit !== false) { finishCamera(); return; }
+  stopCameraStream();
+  cameraMode = null;
+  cameraShots = [];
+  const shots = $('cameraShots');
+  if (shots) shots.innerHTML = '';
+  const modal = $('cameraModal');
+  if (modal) modal.classList.add('hidden');
+  document.body.style.overflow = $('editVisitModal').classList.contains('hidden') ? '' : 'hidden';
+}
+
+function openDeviceCamera() {
+  const mode = cameraMode;
+  const input = $(mode === 'edit' ? 'editCameraFiles' : 'cameraFiles');
+  closeCamera(false);
+  if (input) input.click();
 }
 
 function removeQueuedAttachment(mode, index) {
@@ -1261,6 +1472,7 @@ function openEditVisit(id) {
 }
 
 function closeEditVisit() {
+  if (!$('cameraModal').classList.contains('hidden')) closeCamera(false);
   $('editVisitModal').classList.add('hidden');
   document.body.style.overflow = '';
   editingVisit = null;
@@ -1773,20 +1985,27 @@ async function boot() {
   document.addEventListener('scroll', markSessionActivity, true);
   window.addEventListener('storage', handleSessionStorage);
   document.addEventListener('visibilitychange', () => {
-    if (!session || document.visibilityState !== 'visible') return;
+    if (document.visibilityState !== 'visible') { stopCameraStream(); return; }
+    if (!session) return;
     if (Date.now() - lastActivityAt >= IDLE_TIMEOUT_MS) logout('idle');
     else scheduleIdleTimers();
   });
+  window.addEventListener('pagehide', stopCameraStream);
   const dateEl = $('date');
   dateEl.value = todayIso();
   dateEl.setAttribute('max', todayIso());
   $('editDate').setAttribute('max', todayIso());
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !$('editVisitModal').classList.contains('hidden')) closeEditVisit();
+    if (e.key !== 'Escape') return;
+    if (!$('cameraModal').classList.contains('hidden')) { closeCamera(); return; }
+    if (!$('editVisitModal').classList.contains('hidden')) closeEditVisit();
   });
   $('editVisitModal').addEventListener('click', e => {
     if (e.target === $('editVisitModal')) closeEditVisit();
+  });
+  $('cameraModal').addEventListener('click', e => {
+    if (e.target === $('cameraModal')) closeCamera();
   });
 
   const saved = localStorage.getItem(LS_SESSION);
