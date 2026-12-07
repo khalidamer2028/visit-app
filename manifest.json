@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "سجل زيارات الموجهين",
-  "short_name": "زيارات الموجهين",
+ "name": "Gharbia Visits",
+"short_name": "Gharbia Visits"
   "description": "تسجيل ومتابعة زيارات الموجهين والمشرفين.",
   "lang": "ar",
   "dir": "rtl",
