@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "سجل زيارات الموجهين",
+  "short_name": "زيارات الموجهين",
+  "description": "تسجيل ومتابعة زيارات الموجهين والمشرفين.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f8f1",
+  "theme_color": "#1d7c5d",
+  "categories": ["education", "business"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
